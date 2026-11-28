@@ -99,7 +99,11 @@ export function AboutPage() {
 
       <section className="who-section" data-reveal>
         <div className="who-image" data-reveal data-reveal-delay="0.06">
-          <img src="/imagenes/about-one-img-2.jpg" alt="Equipo profesional de Trekform" />
+          <img
+            src="/imagenes/carretillero_trekform_en_baleares.jpg"
+            alt="Alumno de Trekform a los mandos de una carretilla elevadora"
+            style={{ objectPosition: '42% center' }}
+          />
           <span>
             <strong>+20</strong> años de experiencia
           </span>
