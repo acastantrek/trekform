@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowDown, ArrowLeft, ArrowUp, Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Eye, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArticleClosing } from '../../../components/blog/ArticleClosing'
+import { CourseArticleFacts } from '../../../components/blog/CourseArticleFacts'
+import { CourseArticleHero } from '../../../components/blog/CourseArticleHero'
 import { Markdown } from '../../../components/common/Markdown'
 import { FormField } from '../../components/FormField'
 import { useAuth } from '../../contexts/useAuth'
 import { useConfirm } from '../../hooks/useConfirm'
+import { spanishProvinces } from '../../../lib/provinces'
 import { slugify } from '../../lib/slugify'
 import { listBlogCategories } from '../../services/blog'
 import {
@@ -26,7 +29,7 @@ import {
   topicFromCourse,
   type ArticleSection,
   type CourseArticleData,
-} from './courseArticleTemplate'
+} from '../../../lib/courseArticleTemplate'
 import './CourseArticleFormPage.css'
 
 interface MetaState {
@@ -37,7 +40,7 @@ interface MetaState {
   imageUrl: string
   status: RecordStatus
   publishedAt: string | null
-  // Until touched, title/slug/excerpt follow the course and city automatically.
+  // Until touched, title/slug/excerpt follow the course and province automatically.
   titleTouched: boolean
   slugTouched: boolean
   excerptTouched: boolean
@@ -49,7 +52,7 @@ const emptyMeta: MetaState = {
   slug: '',
   excerpt: '',
   imageUrl: '',
-  status: 'draft',
+  status: 'published',
   publishedAt: null,
   titleTouched: false,
   slugTouched: false,
@@ -91,6 +94,23 @@ export function CourseArticleFormPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [showPreview, setShowPreview] = useState(false)
+  const [triedSubmit, setTriedSubmit] = useState(false)
+
+  // Escape closes the preview; the page behind it doesn't scroll while it is open.
+  useEffect(() => {
+    if (!showPreview) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShowPreview(false)
+    }
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [showPreview])
 
   useEffect(() => {
     Promise.all([listCourses(), listBlogCategories(), id ? getCourseArticle(id) : null])
@@ -152,6 +172,16 @@ export function CourseArticleFormPage() {
     }))
   }
 
+  function moveFact(index: number, offset: number) {
+    setData((prev) => {
+      const target = index + offset
+      if (target < 0 || target >= prev.facts.length) return prev
+      const facts = [...prev.facts]
+      ;[facts[index], facts[target]] = [facts[target], facts[index]]
+      return { ...prev, facts }
+    })
+  }
+
   function updateSection(index: number, field: keyof ArticleSection, value: string) {
     setData((prev) => ({
       ...prev,
@@ -181,16 +211,25 @@ export function CourseArticleFormPage() {
     updateData('sections', defaultSections())
   }
 
+  // Required fields in the order they appear on the page, keyed by their input id.
+  const missingFields: Record<string, string> = {}
+  if (!data.courseId) missingFields['ca-course'] = 'Elige el curso del artículo.'
+  if (!data.city.trim()) missingFields['ca-province'] = 'Elige la provincia del artículo.'
+  if (!title.trim()) missingFields['ca-title'] = 'Escribe el título del artículo.'
+  if (!slug.trim()) missingFields['ca-slug'] = 'Escribe el slug (la dirección del artículo).'
+  // Errors only show after a first attempt to save, and clear as each field gets filled in.
+  const fieldError = (id: string) => (triedSubmit ? (missingFields[id] ?? null) : null)
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
     setNotice(null)
-    if (!data.courseId || !data.city.trim()) {
-      setError('Elige un curso e indica la ciudad.')
-      return
-    }
-    if (!title.trim() || !slug.trim()) {
-      setError('El título y el slug son obligatorios.')
+    setTriedSubmit(true)
+    const [firstMissing] = Object.keys(missingFields)
+    if (firstMissing) {
+      const field = document.getElementById(firstMissing)
+      field?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      field?.focus({ preventScroll: true })
       return
     }
     const publishedAt =
@@ -203,7 +242,7 @@ export function CourseArticleFormPage() {
       imageUrl: meta.imageUrl,
       status: meta.status,
       publishedAt,
-      content: markdown,
+      content: buildArticleMarkdown(data, { withFacts: true }),
       data,
     }
     setSaving(true)
@@ -242,10 +281,10 @@ export function CourseArticleFormPage() {
             <ArrowLeft size={14} /> Artículos de cursos
           </Link>
           <h1>{isEditing ? 'Editar artículo de curso' : 'Nuevo artículo de curso'}</h1>
-          <p>
-            Rellena los datos y la vista previa muestra el artículo tal y como saldrá en el blog.
-          </p>
         </div>
+        <button type="button" className="btn btn-secondary" onClick={() => setShowPreview(true)}>
+          <Eye size={16} /> Vista previa
+        </button>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
@@ -254,13 +293,14 @@ export function CourseArticleFormPage() {
       <div className="course-article-layout">
         <form className="form form-wide form-sectioned" onSubmit={handleSubmit} noValidate>
           <Section
-            title="Curso y ciudad"
+            title="Curso y provincia"
             description="Rellenan el título, los botones y los textos."
           >
             <div className="form-grid">
-              <FormField label="Curso" htmlFor="ca-course">
+              <FormField label="Curso" htmlFor="ca-course" error={fieldError('ca-course')}>
                 <select
                   id="ca-course"
+                  aria-invalid={Boolean(fieldError('ca-course'))}
                   value={data.courseId}
                   onChange={(event) => selectCourse(event.target.value)}
                 >
@@ -273,16 +313,28 @@ export function CourseArticleFormPage() {
                 </select>
               </FormField>
               <FormField
-                label="Ciudad"
-                htmlFor="ca-city"
-                hint="El teléfono de inscripción será el de esta ciudad si tiene línea propia."
+                label="Provincia ({provincia})"
+                htmlFor="ca-province"
+                error={fieldError('ca-province')}
+                hint="El teléfono de inscripción será el de esta provincia si tiene línea propia."
               >
-                <input
-                  id="ca-city"
+                <select
+                  id="ca-province"
+                  aria-invalid={Boolean(fieldError('ca-province'))}
                   value={data.city}
-                  placeholder="Zaragoza"
                   onChange={(event) => updateData('city', event.target.value)}
-                />
+                >
+                  <option value="">Elige una provincia…</option>
+                  {/* An older article may hold a value that isn't a province: keep it selectable. */}
+                  {data.city && !spanishProvinces.includes(data.city) && (
+                    <option value={data.city}>{data.city}</option>
+                  )}
+                  {spanishProvinces.map((province) => (
+                    <option key={province} value={province}>
+                      {province}
+                    </option>
+                  ))}
+                </select>
               </FormField>
             </div>
             <div className="form-grid">
@@ -328,11 +380,47 @@ export function CourseArticleFormPage() {
 
           <Section
             title="Datos clave"
-            description="La franja de datos bajo el título. Un dato por línea; los vacíos no se muestran."
+            description="Las tarjetas bajo el título. Puedes añadir, quitar y ordenar datos; el icono se elige según la etiqueta. Los que no tengan valor no se muestran."
           >
             <div className="course-article-facts">
               {data.facts.map((fact, index) => (
                 <div className="form-repeater-item" key={index}>
+                  <div className="form-repeater-header">
+                    <strong>Dato {index + 1}</strong>
+                    <div className="row-actions">
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => moveFact(index, -1)}
+                        disabled={index === 0}
+                        aria-label="Mover dato antes"
+                      >
+                        <ArrowUp size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => moveFact(index, 1)}
+                        disabled={index === data.facts.length - 1}
+                        aria-label="Mover dato después"
+                      >
+                        <ArrowDown size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        onClick={() =>
+                          updateData(
+                            'facts',
+                            data.facts.filter((_, i) => i !== index),
+                          )
+                        }
+                        aria-label="Eliminar dato"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
                   <FormField label="Etiqueta" htmlFor={`ca-fact-label-${index}`}>
                     <input
                       id={`ca-fact-label-${index}`}
@@ -340,7 +428,11 @@ export function CourseArticleFormPage() {
                       onChange={(event) => updateFact(index, 'label', event.target.value)}
                     />
                   </FormField>
-                  <FormField label="Valor" htmlFor={`ca-fact-value-${index}`}>
+                  <FormField
+                    label="Valor"
+                    htmlFor={`ca-fact-value-${index}`}
+                    hint="La primera línea se destaca; las siguientes salen debajo, más pequeñas."
+                  >
                     <textarea
                       id={`ca-fact-value-${index}`}
                       rows={2}
@@ -353,6 +445,15 @@ export function CourseArticleFormPage() {
                   </FormField>
                 </div>
               ))}
+            </div>
+            <div className="form-actions course-article-section-actions">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => updateData('facts', [...data.facts, { label: '', value: '' }])}
+              >
+                <Plus size={14} /> Añadir dato
+              </button>
             </div>
           </Section>
 
@@ -432,9 +533,10 @@ export function CourseArticleFormPage() {
             title="Publicación"
             description="Título, slug y resumen se generan solos hasta que los edites."
           >
-            <FormField label="Título" htmlFor="ca-title">
+            <FormField label="Título" htmlFor="ca-title" error={fieldError('ca-title')}>
               <input
                 id="ca-title"
+                aria-invalid={Boolean(fieldError('ca-title'))}
                 value={title}
                 onChange={(event) =>
                   setMeta((prev) => ({ ...prev, title: event.target.value, titleTouched: true }))
@@ -442,9 +544,15 @@ export function CourseArticleFormPage() {
               />
             </FormField>
             <div className="form-grid">
-              <FormField label="Slug" htmlFor="ca-slug" hint={`/blog/${slug || '…'}`}>
+              <FormField
+                label="Slug"
+                htmlFor="ca-slug"
+                hint={`/blog/${slug || '…'}`}
+                error={fieldError('ca-slug')}
+              >
                 <input
                   id="ca-slug"
+                  aria-invalid={Boolean(fieldError('ca-slug'))}
                   value={slug}
                   onChange={(event) =>
                     setMeta((prev) => ({ ...prev, slug: event.target.value, slugTouched: true }))
@@ -471,7 +579,7 @@ export function CourseArticleFormPage() {
             <FormField
               label="Resumen"
               htmlFor="ca-excerpt"
-              hint="Se muestra en el listado del blog y bajo el título."
+              hint="Se muestra en el listado del blog (no dentro del artículo)."
             >
               <textarea
                 id="ca-excerpt"
@@ -522,27 +630,52 @@ export function CourseArticleFormPage() {
               <Save size={16} />{' '}
               {saving ? 'Guardando…' : isEditing ? 'Guardar cambios' : 'Crear artículo'}
             </button>
-            <Link to="/panel/articulos-cursos" className="btn btn-secondary">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setShowPreview(true)}
+            >
+              <Eye size={16} /> Vista previa
+            </button>
+            <Link to="/panel/articulos-cursos" className="btn btn-ghost">
               Cancelar
             </Link>
           </div>
         </form>
+      </div>
 
-        <aside className="course-article-preview" aria-label="Vista previa">
-          <span className="course-article-preview__label">Vista previa</span>
-          <article className="blog-article course-article-preview__page">
-            <header>
-              <h1>{title}</h1>
-              <p>{excerpt}</p>
-            </header>
-            {meta.imageUrl && <img className="blog-article-cover" src={meta.imageUrl} alt="" />}
+      {showPreview && (
+        <div
+          className="course-article-preview"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Vista previa del artículo"
+        >
+          <div className="course-article-preview__bar">
+            <span>Vista previa · así se verá en el blog</span>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setShowPreview(false)}
+              autoFocus
+            >
+              <X size={14} /> Cerrar
+            </button>
+          </div>
+          <article className="blog-article blog-article--course course-article-preview__page">
+            <CourseArticleHero
+              title={title}
+              image={meta.imageUrl || null}
+              publishedAt={meta.publishedAt ?? new Date().toISOString()}
+            />
             <div className="blog-article-main">
+              <CourseArticleFacts data={data} />
               <Markdown content={markdown} className="blog-article-content" />
               <ArticleClosing withPhones />
             </div>
           </article>
-        </aside>
-      </div>
+        </div>
+      )}
       {dialog}
     </div>
   )

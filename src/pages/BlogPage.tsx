@@ -4,6 +4,9 @@ import { Link, useParams } from 'react-router-dom'
 import { Markdown } from '../components/common/Markdown'
 import { useScrollReveal } from '../hooks/useScrollReveal'
 import { ArticleClosing } from '../components/blog/ArticleClosing'
+import { CourseArticleFacts } from '../components/blog/CourseArticleFacts'
+import { CourseArticleHero } from '../components/blog/CourseArticleHero'
+import { buildArticleMarkdown } from '../lib/courseArticleTemplate'
 import { getBlogPost, getBlogPosts, type BlogPost } from '../services/blog'
 import { TrekformLoader } from '../components/common/TrekformLoader'
 
@@ -225,24 +228,34 @@ export function BlogPostPage() {
   }
 
   return (
-    <article className="blog-article">
-      <header>
-        <Link to="/blog" className="blog-back">
-          <ArrowLeft size={17} /> Volver al blog
-        </Link>
-        <div className="blog-meta">
-          <span>{post.category}</span>
-          <time dateTime={post.publishedAt}>
-            <CalendarDays size={15} /> {formatDate(post.publishedAt)}
-          </time>
-        </div>
-        <h1>{accentedTitle(post.title)}</h1>
-        <p>{post.excerpt}</p>
-      </header>
-      <img className="blog-article-cover" src={post.image} alt="" />
+    <article className={`blog-article${post.isCourseArticle ? ' blog-article--course' : ''}`}>
+      {post.isCourseArticle ? (
+        <CourseArticleHero title={post.title} image={post.image} publishedAt={post.publishedAt} />
+      ) : (
+        <>
+          <header>
+            <Link to="/blog" className="blog-back">
+              <ArrowLeft size={17} /> Volver al blog
+            </Link>
+            <div className="blog-meta">
+              <span>{post.category}</span>
+              <time dateTime={post.publishedAt}>
+                <CalendarDays size={15} /> {formatDate(post.publishedAt)}
+              </time>
+            </div>
+            <h1>{accentedTitle(post.title)}</h1>
+            <p>{post.excerpt}</p>
+          </header>
+          <img className="blog-article-cover" src={post.image} alt="" />
+        </>
+      )}
       <div className="blog-article-body">
         <div className="blog-article-main">
-          <Markdown content={post.content} className="blog-article-content" />
+          {post.courseArticle && <CourseArticleFacts data={post.courseArticle} />}
+          <Markdown
+            content={post.courseArticle ? buildArticleMarkdown(post.courseArticle) : post.content}
+            className="blog-article-content"
+          />
           <aside className="blog-article-cta">
             <div>
               <span>¿QUIERES FORMARTE?</span>

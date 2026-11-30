@@ -5,7 +5,7 @@
 .blog-hero {
   position: relative;
   display: block;
-  min-height: 430px;
+  min-height: 270px;
   background-color: var(--navy);
   z-index: 1;
 }
@@ -22,7 +22,7 @@
   position: relative;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 148px 15px 212px;
+  padding: 112px 15px 96px;
   z-index: 2;
 }
 .blog-hero-title-link {
@@ -348,6 +348,79 @@
   line-height: 1.06;
   letter-spacing: -0.04em;
 }
+/* Course articles, laid out like the old trekform.com blog: image (with a yellow date badge)
+   first, then a left-aligned title right under it. */
+.blog-course-hero {
+  width: min(1400px, calc(100% - 48px));
+  margin: 0 auto;
+  padding-top: 32px;
+}
+.blog-course-hero__media {
+  position: relative;
+  margin: 0;
+}
+.blog-course-hero__media img {
+  display: block;
+  width: 100%;
+  height: clamp(280px, calc(52vw / var(--zoom)), 760px);
+  object-fit: cover;
+}
+/* Catalogue images have white bands baked in (~68px of 630 top and bottom): the frame takes the
+   ratio of the picture without them and the image overflows it so the bands are cut off. */
+.blog-course-hero__media--letterboxed {
+  overflow: hidden;
+  aspect-ratio: 1200 / 494;
+}
+.blog-course-hero__media--letterboxed img {
+  position: absolute;
+  top: -13.8%;
+  left: 0;
+  height: 127.6%;
+}
+.blog-course-hero__date {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 24px;
+  padding: 10px 18px;
+  background: var(--accent);
+  color: #fff;
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.blog-article .blog-course-hero h1 {
+  max-width: none;
+  /* Taller line box so descenders (g, p) and capital accents are not clipped by overflow,
+     with a small gap under the image. */
+  margin: 10px 0 0;
+  /* Single line: the size is fitted to the width in CourseArticleHero. */
+  overflow: hidden;
+  font-size: 40px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-align: left;
+  /* Headings are forced to uppercase site-wide (index.css, with !important). */
+  text-transform: none !important;
+}
+.blog-article--course .blog-article-body {
+  padding-top: 28px;
+}
+@media (max-width: 620px) {
+  .blog-course-hero {
+    width: calc(100% - 40px);
+    padding-top: 20px;
+  }
+  .blog-course-hero__date {
+    left: 14px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+}
 .blog-article header > p {
   max-width: 680px;
   margin: 0 auto;
@@ -509,7 +582,7 @@
     grid-template-columns: repeat(3, 1fr);
   }
   .blog-hero-inner {
-    padding: 128px 24px 190px;
+    padding: 104px 24px 88px;
   }
 }
 @media (max-width: 820px) {
@@ -518,10 +591,10 @@
     grid-template-columns: repeat(2, 1fr);
   }
   .blog-hero {
-    min-height: 360px;
+    min-height: 250px;
   }
   .blog-hero-inner {
-    padding: 112px 22px 150px;
+    padding: 92px 22px 72px;
   }
   .blog-breadcrumb {
     padding-left: 44px;
@@ -540,13 +613,13 @@
 }
 @media (max-width: 560px) {
   .blog-hero {
-    min-height: 310px;
+    min-height: 220px;
   }
   .blog-hero h1 {
     font-size: clamp(32px, calc(13.6vw / var(--zoom)), 48px);
   }
   .blog-hero-inner {
-    padding: 88px 20px 108px;
+    padding: 76px 20px 56px;
   }
   .blog-breadcrumb-box {
     left: 20px;
@@ -681,5 +754,92 @@
 @media (max-width: 620px) {
   .blog-article-social {
     padding: 22px 20px;
+  }
+}
+
+/* Key facts of a course article (Horario, Formato, Titulación…) as icon cards */
+.course-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 0 0 36px;
+  padding: 0;
+  list-style: none;
+}
+.course-facts__item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 22px 20px 20px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-strong);
+  box-shadow: 0 10px 26px rgba(46, 46, 46, 0.08);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+.course-facts__item::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--accent);
+}
+.course-facts__item:hover {
+  border-color: var(--accent-soft);
+  box-shadow: var(--shadow);
+  transform: translateY(-4px);
+}
+.course-facts__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--navy);
+  color: var(--accent);
+  box-shadow: 0 8px 18px rgba(46, 46, 46, 0.18);
+}
+.course-facts__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.course-facts__label {
+  margin-bottom: 2px;
+  color: #9a7a2c;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.course-facts__text strong {
+  color: var(--navy);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.course-facts__text strong.is-secondary {
+  color: #666;
+  font-size: 14px;
+  font-weight: 500;
+}
+@media (max-width: 620px) {
+  .course-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .course-facts__item {
+    padding: 18px 16px 16px;
+  }
+  .course-facts__icon {
+    width: 46px;
+    height: 46px;
   }
 }

@@ -1,4 +1,5 @@
-﻿import { supabase } from '../lib/supabase'
+﻿import { parseArticleData, type CourseArticleData } from '../lib/courseArticleTemplate'
+import { supabase } from '../lib/supabase'
 
 export interface BlogPost {
   id: string
@@ -11,6 +12,8 @@ export interface BlogPost {
   publishedAt: string
   /** Written with the panel's course-article editor: the page appends the phone lines. */
   isCourseArticle: boolean
+  /** The editor fields of a course article (null for regular posts). */
+  courseArticle: CourseArticleData | null
 }
 
 const defaultBlogImage = '/brand/courses-hero-original.jpg'
@@ -30,6 +33,7 @@ export const fallbackBlogPosts: BlogPost[] = [
     category: 'Maquinaria',
     publishedAt: '2026-07-06T08:00:00+02:00',
     isCourseArticle: false,
+    courseArticle: null,
   },
   {
     id: 'fallback-seguridad-industrial',
@@ -41,6 +45,7 @@ export const fallbackBlogPosts: BlogPost[] = [
     category: 'Prevención',
     publishedAt: '2026-07-03T08:00:00+02:00',
     isCourseArticle: false,
+    courseArticle: null,
   },
   {
     id: 'fallback-carretillero-baleares',
@@ -52,6 +57,7 @@ export const fallbackBlogPosts: BlogPost[] = [
     category: 'Maquinaria',
     publishedAt: '2026-07-01T08:00:00+02:00',
     isCourseArticle: false,
+    courseArticle: null,
   },
   {
     id: 'fallback-trabajos-altura',
@@ -63,6 +69,7 @@ export const fallbackBlogPosts: BlogPost[] = [
     category: 'Trabajos en altura',
     publishedAt: '2026-06-26T08:00:00+02:00',
     isCourseArticle: false,
+    courseArticle: null,
   },
   {
     id: 'fallback-primeros-auxilios',
@@ -75,6 +82,7 @@ export const fallbackBlogPosts: BlogPost[] = [
     category: 'Formación',
     publishedAt: '2026-06-24T08:00:00+02:00',
     isCourseArticle: false,
+    courseArticle: null,
   },
   {
     id: 'fallback-san-juan',
@@ -87,6 +95,7 @@ export const fallbackBlogPosts: BlogPost[] = [
     category: 'Prevención',
     publishedAt: '2026-06-23T08:00:00+02:00',
     isCourseArticle: false,
+    courseArticle: null,
   },
   {
     id: 'fallback-grua-puente',
@@ -98,6 +107,7 @@ export const fallbackBlogPosts: BlogPost[] = [
     category: 'Maquinaria',
     publishedAt: '2026-06-19T08:00:00+02:00',
     isCourseArticle: false,
+    courseArticle: null,
   },
   {
     id: 'fallback-altura-montcada',
@@ -110,6 +120,7 @@ export const fallbackBlogPosts: BlogPost[] = [
     category: 'Trabajos en altura',
     publishedAt: '2026-06-18T08:00:00+02:00',
     isCourseArticle: false,
+    courseArticle: null,
   },
   {
     id: 'fallback-altura-huelva',
@@ -122,6 +133,7 @@ export const fallbackBlogPosts: BlogPost[] = [
     category: 'Trabajos en altura',
     publishedAt: '2026-06-17T08:00:00+02:00',
     isCourseArticle: false,
+    courseArticle: null,
   },
   {
     id: 'fallback-andamios-madrid',
@@ -134,6 +146,7 @@ export const fallbackBlogPosts: BlogPost[] = [
     category: 'Construcción',
     publishedAt: '2026-06-15T08:00:00+02:00',
     isCourseArticle: false,
+    courseArticle: null,
   },
   {
     id: 'fallback-carretillas-huelva',
@@ -146,6 +159,7 @@ export const fallbackBlogPosts: BlogPost[] = [
     category: 'Maquinaria',
     publishedAt: '2026-06-14T08:00:00+02:00',
     isCourseArticle: false,
+    courseArticle: null,
   },
   {
     id: 'fallback-altura-vallecas',
@@ -158,6 +172,7 @@ export const fallbackBlogPosts: BlogPost[] = [
     category: 'Prevención',
     publishedAt: '2026-06-08T08:00:00+02:00',
     isCourseArticle: false,
+    courseArticle: null,
   },
 ]
 
@@ -185,6 +200,7 @@ function mapPost(row: BlogPostRow): BlogPost {
     category: row.blog_categories?.name ?? 'Actualidad',
     publishedAt: row.published_at ?? new Date().toISOString(),
     isCourseArticle: row.course_article != null,
+    courseArticle: row.course_article != null ? parseArticleData(row.course_article) : null,
   }
 }
 

@@ -65,10 +65,6 @@ export function CourseArticlesPage() {
       <div className="page-header">
         <div>
           <h1>Artículos de cursos</h1>
-          <p>
-            Artículos «Curso oficial de… en <em>ciudad</em>» con el formato fijo del blog. Se
-            publican en el blog con los teléfonos y las redes sociales siempre al final.
-          </p>
         </div>
         <Link to="/panel/articulos-cursos/nuevo" className="btn btn-primary">
           <Plus size={16} /> Nuevo artículo de curso
@@ -79,7 +75,7 @@ export function CourseArticlesPage() {
         <input
           type="search"
           className="search-input"
-          placeholder="Buscar por título, curso o ciudad…"
+          placeholder="Buscar por título, curso o provincia…"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
@@ -98,7 +94,7 @@ export function CourseArticlesPage() {
           columns={[
             { header: 'Título', render: (row) => row.title },
             { header: 'Curso', render: (row) => row.data.courseTitle || '—' },
-            { header: 'Ciudad', render: (row) => row.data.city || '—' },
+            { header: 'Provincia', render: (row) => row.data.city || '—' },
             { header: 'Estado', render: (row) => <StatusBadge status={row.status} /> },
             {
               header: 'Publicado',

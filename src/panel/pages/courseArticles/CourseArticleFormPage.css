@@ -1,9 +1,5 @@
-/* Editor on the left, live preview of the public article on the right. */
 .panel-app .course-article-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
+  max-width: 980px;
 }
 
 .panel-app .course-article-facts {
@@ -16,59 +12,50 @@
   margin-bottom: 16px;
 }
 
+/* Preview opens over the editor, full screen, from the "Vista previa" buttons. */
 .panel-app .course-article-preview {
-  position: sticky;
-  top: 16px;
-  max-height: calc(100vh - 32px);
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
   overflow: auto;
-  border: 1px solid var(--panel-border);
-  border-radius: var(--panel-radius);
   background: #fff;
 }
 
-.panel-app .course-article-preview__label {
+.panel-app .course-article-preview__bar {
   position: sticky;
   top: 0;
-  z-index: 1;
-  display: block;
-  padding: 8px 16px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
   border-bottom: 1px solid var(--panel-border);
   background: #faf9f6;
   color: var(--panel-text-muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
-/* The public article styles assume a full-width page; scale them down to the preview pane. */
 .panel-app .course-article-preview__page {
-  padding: 20px;
-}
-.panel-app .course-article-preview__page header h1 {
-  font-size: 28px;
-  line-height: 1.15;
-}
-.panel-app .course-article-preview__page .blog-article-cover {
-  width: 100%;
-  max-height: 260px;
-  object-fit: cover;
-  border-radius: 12px;
-  margin: 16px 0;
-}
-
-@media (max-width: 1100px) {
-  .panel-app .course-article-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .panel-app .course-article-preview {
-    position: static;
-    max-height: none;
-  }
+  max-width: 1248px;
+  margin: 0 auto;
+  padding: 0 24px 60px;
 }
 
 @media (max-width: 640px) {
   .panel-app .course-article-facts {
     grid-template-columns: minmax(0, 1fr);
   }
+  .panel-app .course-article-preview__page {
+    padding: 0 0 40px;
+  }
+}
+
+/* A required field left empty after trying to save. */
+.panel-app .course-article-layout [aria-invalid='true'] {
+  border-color: var(--panel-danger);
+  box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.15);
 }

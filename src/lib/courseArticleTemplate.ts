@@ -1,5 +1,5 @@
-import { phoneForCity, telHref } from '../../../lib/contactPhones'
-import type { Course } from '../../types'
+import type { Course } from '../panel/types'
+import { phoneForPlace, telHref } from './contactPhones'
 
 /**
  * Template of the course articles from the old trekform.com blog ("Curso oficial de carretillas
@@ -7,8 +7,8 @@ import type { Course } from '../../types'
  * placeholders that are filled in when the article is generated, so changing the course or the
  * city later updates every section:
  *   {tema}       course topic, e.g. "carretillas elevadoras"
- *   {ciudad}     city of the article
- *   {telefono}   the city's phone (or the main line), as a tel: link
+ *   {provincia}  province of the article ({ciudad} still works, for older articles)
+ *   {telefono}   the province's phone (or the main line), as a tel: link
  *   {municipios} nearby towns, in bold
  *   {video}      the YouTube player (a section using it is skipped when there is no video)
  * The phone lines of every city and the social icons are NOT part of the text: the public page
@@ -31,6 +31,7 @@ export interface CourseArticleData {
   courseTitle: string
   courseSlug: string
   topic: string
+  /** The article's province (field kept as "city" so saved articles still load). */
   city: string
   towns: string
   videoUrl: string
@@ -39,7 +40,7 @@ export interface CourseArticleData {
 }
 
 export const PLACEHOLDER_HELP =
-  '{tema}, {ciudad}, {telefono}, {municipios} y {video} se sustituyen al generar el artículo.'
+  '{tema}, {provincia}, {telefono}, {municipios} y {video} se sustituyen al generar el artículo.'
 
 /** "Curso de carretillas elevadoras" → "carretillas elevadoras". */
 export function topicFromCourse(course: Pick<Course, 'title' | 'shortTitle'>) {
@@ -69,7 +70,7 @@ export function defaultSections(): ArticleSection[] {
   return [
     {
       heading: '',
-      body: 'En Trekform impartimos el **curso de {tema} en {ciudad}**, una formación intensiva con la que obtendrás tu certificación profesional. Trabajamos con una metodología práctica, formadores cualificados y una acreditación reconocida, tanto para empresas como para particulares.',
+      body: 'En Trekform impartimos el **curso de {tema} en {provincia}**, una formación intensiva con la que obtendrás tu certificación profesional. Trabajamos con una metodología práctica, formadores cualificados y una acreditación reconocida, tanto para empresas como para particulares.',
     },
     {
       heading: '¿A quién va dirigido?',
@@ -101,10 +102,10 @@ export function defaultSections(): ArticleSection[] {
     },
     {
       heading: '',
-      body: 'Impartimos el curso en {ciudad} y en municipios cercanos como {municipios}.',
+      body: 'Impartimos el curso en {provincia} y en municipios cercanos como {municipios}.',
     },
     {
-      heading: 'Inscríbete al curso de {tema} en {ciudad} de forma muy fácil',
+      heading: 'Inscríbete al curso de {tema} en {provincia} de forma muy fácil',
       body: '- Llamando al {telefono}.\n- Rellenando nuestro [formulario de contacto](/contacto).\n- Directamente en nuestra [plataforma de inscripciones](/inscripciones).',
     },
     {
@@ -161,34 +162,42 @@ function formatTowns(towns: string) {
 }
 
 function fill(text: string, data: CourseArticleData) {
-  const phone = phoneForCity(data.city)
+  const phone = phoneForPlace(data.city)
   return text
     .replaceAll('{tema}', data.topic)
+    .replaceAll('{provincia}', data.city)
     .replaceAll('{ciudad}', data.city)
     .replaceAll('{telefono}', `[${phone}](${telHref(phone)})`)
     .replaceAll('{municipios}', formatTowns(data.towns) || 'su área metropolitana')
     .replaceAll('{video}', data.videoUrl.trim())
 }
 
-function escapeCell(value: string) {
-  return value.replace(/\|/g, '\\|').trim()
+/** The key facts that have both a label and a value, each value split into its lines. */
+export function articleFacts(data: CourseArticleData) {
+  return data.facts
+    .filter((fact) => fact.label.trim() && fact.value.trim())
+    .map((fact) => ({
+      label: fact.label.trim(),
+      lines: fact.value
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean),
+    }))
 }
 
-/** The article body as Markdown (shortcodes included), stored in blog_posts.content. */
-export function buildArticleMarkdown(data: CourseArticleData) {
+/**
+ * The article body as Markdown (shortcodes included). The public page renders the key facts as
+ * cards (CourseArticleFacts) and asks for the body without them; the copy stored in
+ * blog_posts.content keeps them as a plain list so it still reads well on its own.
+ */
+export function buildArticleMarkdown(data: CourseArticleData, { withFacts = false } = {}) {
   const parts: string[] = []
 
-  const facts = data.facts.filter((fact) => fact.label.trim() && fact.value.trim())
-  if (facts.length) {
-    parts.push(
-      [
-        `| ${facts.map((fact) => `**${escapeCell(fact.label)}**`).join(' | ')} |`,
-        `| ${facts.map(() => ':---:').join(' | ')} |`,
-        `| ${facts
-          .map((fact) => fact.value.split('\n').map(escapeCell).filter(Boolean).join(' · '))
-          .join(' | ')} |`,
-      ].join('\n'),
-    )
+  if (withFacts) {
+    const facts = articleFacts(data)
+    if (facts.length) {
+      parts.push(facts.map((fact) => `- **${fact.label}:** ${fact.lines.join(' · ')}`).join('\n'))
+    }
   }
 
   if (data.courseSlug) {

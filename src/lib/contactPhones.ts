@@ -5,9 +5,9 @@ export const contactPhones = [
   { city: 'Sevilla', phone: '95 544 15 23' },
   { city: 'Valencia', phone: '96 066 15 25' },
   { city: 'Zaragoza', phone: '87 666 00 75' },
-  { city: 'Bilbao', phone: '94 477 06 15' },
-  { city: 'Vigo', phone: '88 606 00 78' },
-  { city: 'Gran Canaria', phone: '82 815 00 08', short: 'G.Canaria' },
+  { city: 'Bilbao', phone: '94 477 06 15', province: 'Vizcaya' },
+  { city: 'Vigo', phone: '88 606 00 78', province: 'Pontevedra' },
+  { city: 'Gran Canaria', phone: '82 815 00 08', short: 'G.Canaria', province: 'Las Palmas' },
 ] as const
 
 /** Used when an article's city has no line of its own. */
@@ -21,8 +21,15 @@ function normalize(value: string) {
   return value.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase()
 }
 
-/** The city's own line ("Zaragoza" → 87 666 00 75), or the main Barcelona line. */
-export function phoneForCity(city: string) {
-  const wanted = normalize(city)
-  return contactPhones.find((entry) => normalize(entry.city) === wanted)?.phone ?? mainPhone
+/** The line for a province or city ("Zaragoza" → 87 666 00 75, "Vizcaya" → Bilbao's), or the
+ *  main Barcelona line when it has none of its own. */
+export function phoneForPlace(place: string) {
+  const wanted = normalize(place)
+  return (
+    contactPhones.find(
+      (entry) =>
+        normalize(entry.city) === wanted ||
+        ('province' in entry && normalize(entry.province) === wanted),
+    )?.phone ?? mainPhone
+  )
 }

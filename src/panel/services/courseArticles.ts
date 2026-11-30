@@ -1,9 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabase'
-import {
-  parseArticleData,
-  type CourseArticleData,
-} from '../pages/courseArticles/courseArticleTemplate'
+import { parseArticleData, type CourseArticleData } from '../../lib/courseArticleTemplate'
 import type { RecordStatus } from '../types'
 
 function requireClient() {
@@ -112,7 +109,7 @@ function toRecord(input: CourseArticleInput) {
 
 function saveError(message: string) {
   if (/duplicate key|blog_posts_slug/i.test(message))
-    return 'Ya existe un artículo con ese slug. Cambia la ciudad o el slug.'
+    return 'Ya existe un artículo con ese slug. Cambia la provincia o el slug.'
   return friendly(message)
 }
 
