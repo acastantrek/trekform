@@ -231,3 +231,44 @@ export function buildArticleMarkdown(data: CourseArticleData, { withFacts = fals
 
   return parts.join('\n\n')
 }
+
+export type ArticleBlock =
+  | { kind: 'markdown'; content: string }
+  /** A section holding {video}: the player and the section's text, rendered side by side. */
+  | { kind: 'video'; url: string; heading: string; text: string }
+
+/**
+ * The article body for the public page: the same content as buildArticleMarkdown (without the
+ * key facts), split so that the video section can be laid out as video + text in two columns.
+ */
+export function buildArticleBlocks(data: CourseArticleData): ArticleBlock[] {
+  const videoUrl = data.videoUrl.trim()
+  const videoIndex = videoUrl
+    ? data.sections.findIndex((section) => section.body.includes('{video}'))
+    : -1
+  if (videoIndex === -1) return [{ kind: 'markdown', content: buildArticleMarkdown(data) }]
+
+  const section = data.sections[videoIndex]
+  const before = { ...data, sections: data.sections.slice(0, videoIndex) }
+  // Only the sections after the video: no facts or CTAs again.
+  const after = data.sections
+    .slice(videoIndex + 1)
+    .filter((item) => item.body.trim() || item.heading.trim())
+    .flatMap((item) => [
+      item.heading.trim() ? `## ${fill(item.heading.trim(), data)}` : '',
+      item.body.trim() ? fill(item.body.trim(), data) : '',
+    ])
+    .filter(Boolean)
+    .join('\n\n')
+
+  return [
+    { kind: 'markdown', content: buildArticleMarkdown(before) },
+    {
+      kind: 'video',
+      url: videoUrl,
+      heading: fill(section.heading.trim(), data),
+      text: fill(section.body.replaceAll('{video}', '').trim(), data),
+    },
+    ...(after ? [{ kind: 'markdown' as const, content: after }] : []),
+  ]
+}

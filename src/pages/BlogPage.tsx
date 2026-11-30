@@ -4,9 +4,8 @@ import { Link, useParams } from 'react-router-dom'
 import { Markdown } from '../components/common/Markdown'
 import { useScrollReveal } from '../hooks/useScrollReveal'
 import { ArticleClosing } from '../components/blog/ArticleClosing'
-import { CourseArticleFacts } from '../components/blog/CourseArticleFacts'
+import { CourseArticleBody } from '../components/blog/CourseArticleBody'
 import { CourseArticleHero } from '../components/blog/CourseArticleHero'
-import { buildArticleMarkdown } from '../lib/courseArticleTemplate'
 import { getBlogPost, getBlogPosts, type BlogPost } from '../services/blog'
 import { TrekformLoader } from '../components/common/TrekformLoader'
 
@@ -251,11 +250,11 @@ export function BlogPostPage() {
       )}
       <div className="blog-article-body">
         <div className="blog-article-main">
-          {post.courseArticle && <CourseArticleFacts data={post.courseArticle} />}
-          <Markdown
-            content={post.courseArticle ? buildArticleMarkdown(post.courseArticle) : post.content}
-            className="blog-article-content"
-          />
+          {post.courseArticle ? (
+            <CourseArticleBody data={post.courseArticle} />
+          ) : (
+            <Markdown content={post.content} className="blog-article-content" />
+          )}
           <aside className="blog-article-cta">
             <div>
               <span>¿QUIERES FORMARTE?</span>

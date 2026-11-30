@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowDown, ArrowLeft, ArrowUp, Eye, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArticleClosing } from '../../../components/blog/ArticleClosing'
-import { CourseArticleFacts } from '../../../components/blog/CourseArticleFacts'
+import { CourseArticleBody } from '../../../components/blog/CourseArticleBody'
 import { CourseArticleHero } from '../../../components/blog/CourseArticleHero'
-import { Markdown } from '../../../components/common/Markdown'
 import { FormField } from '../../components/FormField'
 import { useAuth } from '../../contexts/useAuth'
 import { useConfirm } from '../../hooks/useConfirm'
@@ -144,7 +143,6 @@ export function CourseArticleFormPage() {
   const title = meta.titleTouched ? meta.title : defaultTitle(data)
   const slug = meta.slugTouched ? meta.slug : slugify(title)
   const excerpt = meta.excerptTouched ? meta.excerpt : defaultExcerpt(data)
-  const markdown = useMemo(() => buildArticleMarkdown(data), [data])
 
   function selectCourse(courseId: string) {
     const course = courses.find((item) => item.id === courseId)
@@ -669,8 +667,7 @@ export function CourseArticleFormPage() {
               publishedAt={meta.publishedAt ?? new Date().toISOString()}
             />
             <div className="blog-article-main">
-              <CourseArticleFacts data={data} />
-              <Markdown content={markdown} className="blog-article-content" />
+              <CourseArticleBody data={data} />
               <ArticleClosing withPhones />
             </div>
           </article>

@@ -852,3 +852,31 @@
 .blog-article--course .md-cta {
   justify-content: center;
 }
+
+/* Course articles: the video section as player (half width) + its text alongside */
+.course-video-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 36px;
+  margin: 40px 0;
+}
+.course-video-split__player .md-video {
+  margin: 0;
+}
+.course-video-split__text h2 {
+  margin: 0 0 14px;
+  color: var(--navy);
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+.course-video-split__text .blog-article-content > p:last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 820px) {
+  .course-video-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+}
