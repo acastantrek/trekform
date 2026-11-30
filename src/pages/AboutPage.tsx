@@ -11,7 +11,7 @@
 } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { trekformStats } from '../components/home/trekformStats'
+import { useTrekformStats } from '../components/home/trekformStats'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useScrollReveal } from '../hooks/useScrollReveal'
 
@@ -51,6 +51,7 @@ const strengths = [
 export function AboutPage() {
   useScrollReveal()
   const isMobile = useMediaQuery('(max-width: 640px)')
+  const trekformStats = useTrekformStats()
 
   return (
     <>

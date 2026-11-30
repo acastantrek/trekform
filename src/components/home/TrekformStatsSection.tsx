@@ -1,6 +1,6 @@
 import { Download } from 'lucide-react'
 import { CountUp } from '../common/CountUp'
-import { trekformStats } from './trekformStats'
+import { useTrekformStats } from './trekformStats'
 
 const dossierUrl =
   'https://wteagitvzdlujwgqgwog.supabase.co/storage/v1/object/public/cms-media/dossier/dossier-trekform-2024.pdf'
@@ -8,6 +8,7 @@ const dossierUrl =
 /** "Nuestros logros": same strip as on "Quiénes somos" (icon + figure + label), with the figures
  *  counting up when they scroll into view. */
 export function TrekformStatsSection() {
+  const trekformStats = useTrekformStats()
   return (
     <section className="home-proof" data-reveal>
       <div className="about-proof-strip home-proof-strip">
