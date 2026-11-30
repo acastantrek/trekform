@@ -148,8 +148,15 @@ export function CourseArticleFormPage() {
 
   function selectCourse(courseId: string) {
     const course = courses.find((item) => item.id === courseId)
+    const previousCourse = courses.find((item) => item.id === data.courseId)
     setData((prev) => ({
       ...prev,
+      // The course's YouTube video fills the field, unless one was typed in by hand (a value
+      // still equal to the previous course's video counts as automatic and is replaced).
+      videoUrl:
+        !prev.videoUrl.trim() || prev.videoUrl === (previousCourse?.videoUrl ?? '')
+          ? (course?.videoUrl ?? '')
+          : prev.videoUrl,
       courseId,
       courseTitle: course?.title ?? '',
       courseSlug: course?.slug ?? '',
@@ -282,9 +289,6 @@ export function CourseArticleFormPage() {
           </Link>
           <h1>{isEditing ? 'Editar artículo de curso' : 'Nuevo artículo de curso'}</h1>
         </div>
-        <button type="button" className="btn btn-secondary" onClick={() => setShowPreview(true)}>
-          <Eye size={16} /> Vista previa
-        </button>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
@@ -366,7 +370,7 @@ export function CourseArticleFormPage() {
             <FormField
               label="Vídeo de YouTube ({video})"
               htmlFor="ca-video"
-              hint="Opcional. Sin vídeo, la sección del vídeo no se publica."
+              hint="Se rellena con el vídeo de la ficha del curso, si tiene. Sin vídeo, la sección del vídeo no se publica."
             >
               <input
                 id="ca-video"
@@ -431,7 +435,7 @@ export function CourseArticleFormPage() {
                   <FormField
                     label="Valor"
                     htmlFor={`ca-fact-value-${index}`}
-                    hint="La primera línea se destaca; las siguientes salen debajo, más pequeñas."
+                    hint="La primera línea se destaca; las siguientes salen debajo, más pequeñas. Admite {provincia}, {tema} y {municipios}."
                   >
                     <textarea
                       id={`ca-fact-value-${index}`}
@@ -630,11 +634,7 @@ export function CourseArticleFormPage() {
               <Save size={16} />{' '}
               {saving ? 'Guardando…' : isEditing ? 'Guardar cambios' : 'Crear artículo'}
             </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setShowPreview(true)}
-            >
+            <button type="button" className="btn btn-preview" onClick={() => setShowPreview(true)}>
               <Eye size={16} /> Vista previa
             </button>
             <Link to="/panel/articulos-cursos" className="btn btn-ghost">

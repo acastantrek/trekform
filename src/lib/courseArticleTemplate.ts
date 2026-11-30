@@ -63,6 +63,8 @@ export function defaultFacts(course?: Course | null): ArticleFact[] {
       label: 'Titulación',
       value: course?.accreditationTitle || 'Diploma acreditativo',
     },
+    // Follows the article's province automatically.
+    { label: 'Ubicación', value: '{provincia}' },
   ]
 }
 
@@ -173,12 +175,23 @@ function fill(text: string, data: CourseArticleData) {
 }
 
 /** The key facts that have both a label and a value, each value split into its lines. */
+/** Placeholders inside key facts, as plain text (cards don't render Markdown). */
+function fillPlain(text: string, data: CourseArticleData) {
+  return text
+    .replaceAll('{tema}', data.topic)
+    .replaceAll('{provincia}', data.city)
+    .replaceAll('{ciudad}', data.city)
+    .replaceAll('{telefono}', phoneForPlace(data.city))
+    .replaceAll('{municipios}', data.towns.trim())
+    .replaceAll('{video}', '')
+}
+
 export function articleFacts(data: CourseArticleData) {
   return data.facts
-    .filter((fact) => fact.label.trim() && fact.value.trim())
+    .filter((fact) => fact.label.trim() && fillPlain(fact.value, data).trim())
     .map((fact) => ({
       label: fact.label.trim(),
-      lines: fact.value
+      lines: fillPlain(fact.value, data)
         .split('\n')
         .map((line) => line.trim())
         .filter(Boolean),
@@ -200,12 +213,14 @@ export function buildArticleMarkdown(data: CourseArticleData, { withFacts = fals
     }
   }
 
+  // Both CTAs on one line: Markdown renders them side by side.
+  const ctas = ['[[cta: ¡Inscríbete ahora! | /inscripciones]]']
   if (data.courseSlug) {
-    parts.push(
+    ctas.unshift(
       `[[cta: Curso de ${data.topic} en ${data.city} | /cursos-trekform/${data.courseSlug}]]`,
     )
   }
-  parts.push('[[cta: ¡Inscríbete ahora! | /inscripciones]]')
+  parts.push(ctas.join(' '))
 
   for (const section of data.sections) {
     if (!section.body.trim() && !section.heading.trim()) continue

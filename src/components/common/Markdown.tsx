@@ -16,15 +16,41 @@ const CTA_TITLE = '__cta__'
 
 /**
  * Extra syntax on top of Markdown (raw HTML stays disabled):
- * - `[[cta: Texto del botón | /url]]` on its own line → call-to-action button.
+ * - `[[cta: Texto del botón | /url]]` on its own line → call-to-action button. Several on the
+ *   same line (separated by spaces) → buttons side by side.
  * - A YouTube URL alone on its own line → embedded player.
  */
+const CTA_SHORTCODE = /\[\[\s*cta\s*:\s*([^|\]\n]+?)\s*\|\s*([^\]\s]+)\s*\]\]/gi
+
 function expandShortcodes(content: string) {
-  return content.replace(
-    /^[ \t]*\[\[\s*cta\s*:\s*([^|\]\n]+?)\s*\|\s*([^\]\s]+)\s*\]\][ \t]*$/gim,
-    (_match, label: string, url: string) =>
-      `[${label.replace(/[[\]]/g, '\\$&')}](${url} "${CTA_TITLE}")`,
+  return content.replace(/^[ \t]*(?:\[\[\s*cta\s*:[^\]\n]*\]\][ \t]*)+$/gim, (line) =>
+    line
+      .trim()
+      .replace(
+        CTA_SHORTCODE,
+        (_match, label: string, url: string) =>
+          `[${label.replace(/[[\]]/g, '\\$&')}](${url} "${CTA_TITLE}")`,
+      ),
   )
+}
+
+// The paragraph's links, when it holds nothing but CTA-shorthand links (one or more).
+function ctaLinks(node: HastNode | undefined) {
+  if (!node) return null
+  const meaningful = node.children.filter(
+    (child) => !(child.type === 'text' && !child.value.trim()),
+  )
+  const links: { href: string; text: string }[] = []
+  for (const child of meaningful) {
+    if (
+      child.type !== 'element' ||
+      child.tagName !== 'a' ||
+      String(child.properties.title ?? '') !== CTA_TITLE
+    )
+      return null
+    links.push({ href: String(child.properties.href ?? ''), text: textOf(child).trim() })
+  }
+  return links.length ? links : null
 }
 
 function isInternal(href: string) {
@@ -111,17 +137,20 @@ function YoutubeEmbed({ videoId, title }: { videoId: string; title: string }) {
 
 const components: Components = {
   p({ node, children }) {
-    const link = soleLink(node)
-    if (link?.title === CTA_TITLE) {
+    const ctas = ctaLinks(node)
+    if (ctas) {
       return (
         <div className="md-cta">
-          <SmartLink href={link.href} className="md-cta__button">
-            {link.text}
-            <ArrowRight size={18} aria-hidden="true" />
-          </SmartLink>
+          {ctas.map((cta, index) => (
+            <SmartLink key={index} href={cta.href} className="md-cta__button">
+              {cta.text}
+              <ArrowRight size={18} aria-hidden="true" />
+            </SmartLink>
+          ))}
         </div>
       )
     }
+    const link = soleLink(node)
     // A bare YouTube URL on its own line becomes a player; "[texto](youtube…)" stays a link.
     const videoId = link && link.text === link.href ? getYoutubeId(link.href) : null
     if (videoId) return <YoutubeEmbed videoId={videoId} title="Vídeo de YouTube" />

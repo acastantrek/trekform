@@ -69,6 +69,9 @@
 
 /* Call to action */
 .md-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
   margin: 32px 0;
 }
 .md-cta__button,

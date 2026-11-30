@@ -350,10 +350,14 @@
 }
 /* Course articles, laid out like the old trekform.com blog: image (with a yellow date badge)
    first, then a left-aligned title right under it. */
-.blog-course-hero {
-  width: min(1400px, calc(100% - 48px));
+/* Also a direct <header> of .blog-article: override that rule's wide side padding, which was
+   shrinking the image. */
+.blog-article > .blog-course-hero {
+  /* Same width as the article body below, so image, title and text line up. */
+  width: min(1200px, calc(100% - 48px));
   margin: 0 auto;
-  padding-top: 32px;
+  padding: 32px 0 0;
+  text-align: left;
 }
 .blog-course-hero__media {
   position: relative;
@@ -411,7 +415,7 @@
   padding-top: 28px;
 }
 @media (max-width: 620px) {
-  .blog-course-hero {
+  .blog-article > .blog-course-hero {
     width: calc(100% - 40px);
     padding-top: 20px;
   }
@@ -842,4 +846,9 @@
     width: 46px;
     height: 46px;
   }
+}
+
+/* Course articles: the "Curso de…" / "¡Inscríbete ahora!" buttons sit centred. */
+.blog-article--course .md-cta {
+  justify-content: center;
 }
