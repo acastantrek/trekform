@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, CalendarDays, Search } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { Markdown } from '../components/common/Markdown'
 import { useScrollReveal } from '../hooks/useScrollReveal'
-import { socialLinks } from '../lib/socialLinks'
+import { ArticleClosing } from '../components/blog/ArticleClosing'
 import { getBlogPost, getBlogPosts, type BlogPost } from '../services/blog'
 import { TrekformLoader } from '../components/common/TrekformLoader'
 
@@ -254,26 +254,7 @@ export function BlogPostPage() {
               Ver inscripciones <ArrowRight size={17} />
             </Link>
           </aside>
-          <section className="blog-article-social" aria-label="Redes sociales de Trekform">
-            <p>
-              <strong>¿Te ha resultado útil?</strong> Síguenos para no perderte novedades,
-              convocatorias y consejos de seguridad.
-            </p>
-            <div>
-              {socialLinks.map(({ label, href, Icon }) => (
-                <a
-                  key={label}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Trekform en ${label}`}
-                  title={label}
-                >
-                  <Icon size={18} />
-                </a>
-              ))}
-            </div>
-          </section>
+          <ArticleClosing withPhones={post.isCourseArticle} />
         </div>
       </div>
     </article>

@@ -16,6 +16,9 @@ import { EnrollmentsPage } from './pages/enrollments/EnrollmentsPage'
 import { SessionAlertsPage } from './pages/alerts/SessionAlertsPage'
 import { UsersPage } from './pages/users/UsersPage'
 import { DashboardPage } from './pages/dashboard/DashboardPage'
+import { SiteStatsPage } from './pages/settings/SiteStatsPage'
+import { CourseArticlesPage } from './pages/courseArticles/CourseArticlesPage'
+import { CourseArticleFormPage } from './pages/courseArticles/CourseArticleFormPage'
 
 export function PanelApp() {
   return (
@@ -39,6 +42,10 @@ export function PanelApp() {
               <Route path="blog-categorias" element={<BlogCategoriesPage />} />
               <Route path="inscripciones" element={<EnrollmentsPage />} />
               <Route path="avisos" element={<SessionAlertsPage />} />
+              <Route path="articulos-cursos" element={<CourseArticlesPage />} />
+              <Route path="articulos-cursos/nuevo" element={<CourseArticleFormPage />} />
+              <Route path="articulos-cursos/:id" element={<CourseArticleFormPage />} />
+              <Route path="cifras" element={<SiteStatsPage />} />
               <Route path="usuarios" element={<UsersPage />} />
             </Route>
           </Route>

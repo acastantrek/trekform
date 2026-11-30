@@ -12,6 +12,8 @@ const links = [
   { label: 'Avisos', to: '/panel/avisos' },
   { label: 'Blog', to: '/panel/blog' },
   { label: 'Categorías del blog', to: '/panel/blog-categorias' },
+  { label: 'Artículos de cursos', to: '/panel/articulos-cursos' },
+  { label: 'Cifras de la web', to: '/panel/cifras' },
   { label: 'Usuarios', to: '/panel/usuarios' },
 ] as const
 

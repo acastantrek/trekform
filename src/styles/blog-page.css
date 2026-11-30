@@ -579,6 +579,56 @@
 .blog-article-main {
   min-width: 0;
 }
+
+/* Phone line per city, fixed at the end of course articles */
+.blog-article-phones {
+  margin-top: 48px;
+  padding: 24px 28px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-strong);
+}
+.blog-article-phones p {
+  margin: 0 0 14px;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.blog-article-phones strong {
+  color: var(--navy);
+  font-size: 18px;
+}
+.blog-article-phones ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.blog-article-phones a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--navy);
+  font-size: 15px;
+  text-decoration: none;
+}
+.blog-article-phones a span {
+  font-weight: 700;
+}
+.blog-article-phones a:hover,
+.blog-article-phones a:focus-visible {
+  color: var(--navy);
+  text-decoration: underline;
+}
+.blog-article-phones + .blog-article-social {
+  margin-top: 16px;
+}
+@media (max-width: 620px) {
+  .blog-article-phones {
+    padding: 22px 20px;
+  }
+}
 .blog-article-social {
   display: flex;
   flex-wrap: wrap;

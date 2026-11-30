@@ -3,17 +3,11 @@ import { Link } from 'react-router-dom'
 import { openCookieSettings } from '../../lib/cookieConsent'
 import { TrekformLogo } from '../common/TrekformLogo'
 import { socialLinks } from '../../lib/socialLinks'
+import { contactPhones } from '../../lib/contactPhones'
 
-const cities = [
-  'BARCELONA - 93 264 05 32',
-  'MADRID - 91 737 61 66',
-  'SEVILLA - 95 544 15 23',
-  'VALENCIA - 96 066 15 25',
-  'ZARAGOZA - 87 666 00 75',
-  'BILBAO - 94 477 06 15',
-  'VIGO - 88 606 00 78',
-  'G.CANARIA - 82 815 00 08',
-]
+const cities = contactPhones.map(
+  (entry) => `${('short' in entry ? entry.short : entry.city).toUpperCase()} - ${entry.phone}`,
+)
 const links = [
   { label: 'Inicio', to: '/' },
   { label: 'Cursos', to: '/cursos-trekform' },
