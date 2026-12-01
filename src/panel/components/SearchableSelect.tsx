@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { ChevronDown, Search, X } from 'lucide-react'
+import { ChevronDown, Plus, Search, X } from 'lucide-react'
 
 export interface SearchableOption {
   value: string
@@ -16,7 +16,11 @@ interface SearchableSelectProps {
   placeholder?: string
   emptyText?: string
   invalid?: boolean
+  /** Also accept whatever the user types, not just one of the options. */
+  allowCustom?: boolean
 }
+
+type ListOption = SearchableOption & { custom?: boolean }
 
 /** Lowercase without accents, so "formacion" finds "Formación". */
 function normalize(text: string) {
@@ -25,7 +29,8 @@ function normalize(text: string) {
 
 /**
  * A select with a search box: type to filter the options (accent- and case-insensitive, every
- * word must match), arrows + Enter to choose, Escape to close.
+ * word must match), arrows + Enter to choose, Escape to close. With `allowCustom`, the typed text
+ * is offered as an extra option, so any value can be entered.
  */
 export function SearchableSelect({
   id,
@@ -35,6 +40,7 @@ export function SearchableSelect({
   placeholder = 'Elige una opción…',
   emptyText = 'Sin resultados',
   invalid = false,
+  allowCustom = false,
 }: SearchableSelectProps) {
   const listId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -44,16 +50,26 @@ export function SearchableSelect({
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
 
-  const selected = options.find((option) => option.value === value) ?? null
+  const matchedOption = options.find((option) => option.value === value) ?? null
+  // A free-text value (allowCustom) shows as itself.
+  const isCustomValue = allowCustom && Boolean(value) && !matchedOption
+  const selected: SearchableOption | null =
+    matchedOption ?? (isCustomValue ? { value, label: value } : null)
 
-  const filtered = useMemo(() => {
+  const filtered = useMemo<ListOption[]>(() => {
     const words = normalize(query).split(/\s+/).filter(Boolean)
-    if (words.length === 0) return options
-    return options.filter((option) => {
-      const haystack = normalize(`${option.label} ${option.hint ?? ''}`)
-      return words.every((word) => haystack.includes(word))
-    })
-  }, [options, query])
+    const matches =
+      words.length === 0
+        ? options
+        : options.filter((option) => {
+            const haystack = normalize(`${option.label} ${option.hint ?? ''}`)
+            return words.every((word) => haystack.includes(word))
+          })
+    const typed = query.trim()
+    const typedIsOption = options.some((option) => normalize(option.label) === normalize(typed))
+    if (!allowCustom || !typed || typedIsOption) return matches
+    return [...matches, { value: typed, label: typed, custom: true }]
+  }, [allowCustom, options, query])
 
   // Close when clicking anywhere outside.
   useEffect(() => {
@@ -75,7 +91,8 @@ export function SearchableSelect({
 
   function openList() {
     if (open) return
-    setQuery('')
+    // A free-text value starts in the box, ready to be edited.
+    setQuery(isCustomValue ? value : '')
     const selectedIndex = options.findIndex((option) => option.value === value)
     setActive(Math.max(selectedIndex, 0))
     setOpen(true)
@@ -129,7 +146,9 @@ export function SearchableSelect({
         aria-controls={listId}
         aria-activedescendant={open && filtered[active] ? `${listId}-${active}` : undefined}
         aria-invalid={invalid}
-        placeholder={open ? 'Escribe para buscar…' : placeholder}
+        placeholder={
+          open ? (allowCustom ? 'Busca o escribe…' : 'Escribe para buscar…') : placeholder
+        }
         value={open ? query : (selected?.label ?? '')}
         onFocus={openList}
         onClick={openList}
@@ -162,19 +181,29 @@ export function SearchableSelect({
           ) : (
             filtered.map((option, index) => (
               <li
-                key={option.value}
+                key={option.custom ? `custom:${option.value}` : option.value}
                 id={`${listId}-${index}`}
                 data-index={index}
                 role="option"
                 aria-selected={option.value === value}
-                className={`searchable-select__option${index === active ? ' is-active' : ''}`}
+                className={`searchable-select__option${option.custom ? ' is-custom' : ''}${index === active ? ' is-active' : ''}`}
                 onPointerEnter={() => setActive(index)}
                 // Keep focus in the input so the list doesn't close before the click lands.
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => choose(option)}
               >
-                <span>{option.label}</span>
-                {option.hint && <small>{option.hint}</small>}
+                {option.custom ? (
+                  <span>
+                    <Plus size={14} aria-hidden="true" /> Usar «{option.label}»
+                  </span>
+                ) : (
+                  <span>{option.label}</span>
+                )}
+                {option.custom ? (
+                  <small>Texto libre, no está en la lista</small>
+                ) : (
+                  option.hint && <small>{option.hint}</small>
+                )}
               </li>
             ))
           )}

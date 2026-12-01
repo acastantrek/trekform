@@ -220,7 +220,7 @@ export function CourseArticleFormPage() {
   // Required fields in the order they appear on the page, keyed by their input id.
   const missingFields: Record<string, string> = {}
   if (!data.courseId) missingFields['ca-course'] = 'Elige el curso del artículo.'
-  if (!data.city.trim()) missingFields['ca-province'] = 'Elige la provincia del artículo.'
+  if (!data.city.trim()) missingFields['ca-province'] = 'Elige o escribe la provincia del artículo.'
   if (!title.trim()) missingFields['ca-title'] = 'Escribe el título del artículo.'
   if (!slug.trim()) missingFields['ca-slug'] = 'Escribe el slug (la dirección del artículo).'
   // Errors only show after a first attempt to save, and clear as each field gets filled in.
@@ -319,25 +319,20 @@ export function CourseArticleFormPage() {
                 label="Provincia ({provincia})"
                 htmlFor="ca-province"
                 error={fieldError('ca-province')}
-                hint="El teléfono de inscripción será el de esta provincia si tiene línea propia."
+                hint="Elígela de la lista o escribe otra. El teléfono de inscripción será el de esta provincia si tiene línea propia."
               >
-                <select
+                <SearchableSelect
                   id="ca-province"
-                  aria-invalid={Boolean(fieldError('ca-province'))}
+                  invalid={Boolean(fieldError('ca-province'))}
                   value={data.city}
-                  onChange={(event) => updateData('city', event.target.value)}
-                >
-                  <option value="">Elige una provincia…</option>
-                  {/* An older article may hold a value that isn't a province: keep it selectable. */}
-                  {data.city && !spanishProvinces.includes(data.city) && (
-                    <option value={data.city}>{data.city}</option>
-                  )}
-                  {spanishProvinces.map((province) => (
-                    <option key={province} value={province}>
-                      {province}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => updateData('city', value)}
+                  placeholder="Elige o escribe una provincia…"
+                  allowCustom
+                  options={spanishProvinces.map((province) => ({
+                    value: province,
+                    label: province,
+                  }))}
+                />
               </FormField>
             </div>
             <div className="form-grid">

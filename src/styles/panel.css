@@ -703,6 +703,23 @@
 .panel-app .searchable-select__option[aria-selected='true'] {
   font-weight: 700;
 }
+/* "Usar «…»": the free-text option, set apart from the list above it. */
+.panel-app .searchable-select__option.is-custom {
+  margin-top: 4px;
+  border-top: 1px dashed var(--panel-border);
+  border-radius: 0 0 6px 6px;
+}
+.panel-app .searchable-select__option.is-custom:first-child {
+  margin-top: 0;
+  border-top: 0;
+  border-radius: 6px;
+}
+.panel-app .searchable-select__option.is-custom span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
 .panel-app .searchable-select__empty {
   padding: 10px;
   color: var(--panel-text-muted);
