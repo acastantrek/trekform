@@ -612,6 +612,103 @@
   font-family: inherit;
 }
 
+/* Select with a search box (SearchableSelect) */
+.panel-app .searchable-select {
+  position: relative;
+}
+.panel-app .form-field .searchable-select input {
+  padding-left: 36px;
+  padding-right: 36px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.panel-app .form-field .searchable-select.is-open input {
+  cursor: text;
+}
+.panel-app .searchable-select.is-invalid input {
+  border-color: var(--panel-danger);
+}
+.panel-app .searchable-select__search,
+.panel-app .searchable-select__chevron {
+  position: absolute;
+  top: 50%;
+  color: var(--panel-text-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.panel-app .searchable-select__search {
+  left: 12px;
+}
+.panel-app .searchable-select__chevron {
+  right: 12px;
+  transition: transform 0.15s ease;
+}
+.panel-app .searchable-select.is-open .searchable-select__chevron {
+  transform: translateY(-50%) rotate(180deg);
+}
+.panel-app .searchable-select__clear {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--panel-text-muted);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+.panel-app .searchable-select__clear:hover,
+.panel-app .searchable-select__clear:focus-visible {
+  background: #f1efe9;
+  color: var(--panel-text);
+}
+.panel-app .searchable-select__list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 300px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(28, 34, 48, 0.14);
+}
+.panel-app .searchable-select__option {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.panel-app .searchable-select__option small {
+  color: var(--panel-text-muted);
+  font-size: 12px;
+}
+.panel-app .searchable-select__option.is-active {
+  background: #fff4d6;
+}
+.panel-app .searchable-select__option[aria-selected='true'] {
+  font-weight: 700;
+}
+.panel-app .searchable-select__empty {
+  padding: 10px;
+  color: var(--panel-text-muted);
+  font-size: 14px;
+}
+
 .panel-app .form-field-hint {
   margin: 0;
   font-size: 12px;

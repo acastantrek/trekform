@@ -1,0 +1,185 @@
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { ChevronDown, Search, X } from 'lucide-react'
+
+export interface SearchableOption {
+  value: string
+  label: string
+  /** Extra text shown under the label and also matched by the search (e.g. a category). */
+  hint?: string | null
+}
+
+interface SearchableSelectProps {
+  id: string
+  value: string
+  options: SearchableOption[]
+  onChange: (value: string) => void
+  placeholder?: string
+  emptyText?: string
+  invalid?: boolean
+}
+
+/** Lowercase without accents, so "formacion" finds "Formación". */
+function normalize(text: string) {
+  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+}
+
+/**
+ * A select with a search box: type to filter the options (accent- and case-insensitive, every
+ * word must match), arrows + Enter to choose, Escape to close.
+ */
+export function SearchableSelect({
+  id,
+  value,
+  options,
+  onChange,
+  placeholder = 'Elige una opción…',
+  emptyText = 'Sin resultados',
+  invalid = false,
+}: SearchableSelectProps) {
+  const listId = useId()
+  const rootRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [active, setActive] = useState(0)
+
+  const selected = options.find((option) => option.value === value) ?? null
+
+  const filtered = useMemo(() => {
+    const words = normalize(query).split(/\s+/).filter(Boolean)
+    if (words.length === 0) return options
+    return options.filter((option) => {
+      const haystack = normalize(`${option.label} ${option.hint ?? ''}`)
+      return words.every((word) => haystack.includes(word))
+    })
+  }, [options, query])
+
+  // Close when clicking anywhere outside.
+  useEffect(() => {
+    if (!open) return
+    function handlePointer(event: PointerEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', handlePointer)
+    return () => document.removeEventListener('pointerdown', handlePointer)
+  }, [open])
+
+  // Keep the highlighted option in view while moving with the arrows.
+  useEffect(() => {
+    if (!open) return
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-index="${active}"]`)
+      ?.scrollIntoView({ block: 'nearest' })
+  }, [active, open])
+
+  function openList() {
+    if (open) return
+    setQuery('')
+    const selectedIndex = options.findIndex((option) => option.value === value)
+    setActive(Math.max(selectedIndex, 0))
+    setOpen(true)
+  }
+
+  function choose(option: SearchableOption) {
+    onChange(option.value)
+    setOpen(false)
+    setQuery('')
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      if (!open) {
+        openList()
+        return
+      }
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      setActive((current) => Math.min(Math.max(current + step, 0), filtered.length - 1))
+    } else if (event.key === 'Enter') {
+      if (open) {
+        event.preventDefault()
+        const option = filtered[active]
+        if (option) choose(option)
+      }
+    } else if (event.key === 'Escape') {
+      if (open) {
+        event.preventDefault()
+        setOpen(false)
+      }
+    } else if (event.key === 'Tab') {
+      setOpen(false)
+    }
+  }
+
+  return (
+    <div
+      ref={rootRef}
+      className={`searchable-select${open ? ' is-open' : ''}${invalid ? ' is-invalid' : ''}`}
+    >
+      <Search className="searchable-select__search" size={16} aria-hidden="true" />
+      <input
+        ref={inputRef}
+        id={id}
+        type="text"
+        role="combobox"
+        autoComplete="off"
+        aria-autocomplete="list"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-activedescendant={open && filtered[active] ? `${listId}-${active}` : undefined}
+        aria-invalid={invalid}
+        placeholder={open ? 'Escribe para buscar…' : placeholder}
+        value={open ? query : (selected?.label ?? '')}
+        onFocus={openList}
+        onClick={openList}
+        onChange={(event) => {
+          setQuery(event.target.value)
+          setActive(0)
+          setOpen(true)
+        }}
+        onKeyDown={handleKeyDown}
+      />
+      {selected && !open ? (
+        <button
+          type="button"
+          className="searchable-select__clear"
+          aria-label="Quitar selección"
+          onClick={() => {
+            onChange('')
+            inputRef.current?.focus()
+          }}
+        >
+          <X size={15} />
+        </button>
+      ) : (
+        <ChevronDown className="searchable-select__chevron" size={16} aria-hidden="true" />
+      )}
+      {open && (
+        <ul ref={listRef} id={listId} role="listbox" className="searchable-select__list">
+          {filtered.length === 0 ? (
+            <li className="searchable-select__empty">{emptyText}</li>
+          ) : (
+            filtered.map((option, index) => (
+              <li
+                key={option.value}
+                id={`${listId}-${index}`}
+                data-index={index}
+                role="option"
+                aria-selected={option.value === value}
+                className={`searchable-select__option${index === active ? ' is-active' : ''}`}
+                onPointerEnter={() => setActive(index)}
+                // Keep focus in the input so the list doesn't close before the click lands.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => choose(option)}
+              >
+                <span>{option.label}</span>
+                {option.hint && <small>{option.hint}</small>}
+              </li>
+            ))
+          )}
+        </ul>
+      )}
+    </div>
+  )
+}

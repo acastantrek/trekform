@@ -5,6 +5,7 @@ import { ArticleClosing } from '../../../components/blog/ArticleClosing'
 import { CourseArticleBody } from '../../../components/blog/CourseArticleBody'
 import { CourseArticleHero } from '../../../components/blog/CourseArticleHero'
 import { FormField } from '../../components/FormField'
+import { SearchableSelect } from '../../components/SearchableSelect'
 import { useAuth } from '../../contexts/useAuth'
 import { useConfirm } from '../../hooks/useConfirm'
 import { spanishProvinces } from '../../../lib/provinces'
@@ -300,19 +301,19 @@ export function CourseArticleFormPage() {
           >
             <div className="form-grid">
               <FormField label="Curso" htmlFor="ca-course" error={fieldError('ca-course')}>
-                <select
+                <SearchableSelect
                   id="ca-course"
-                  aria-invalid={Boolean(fieldError('ca-course'))}
+                  invalid={Boolean(fieldError('ca-course'))}
                   value={data.courseId}
-                  onChange={(event) => selectCourse(event.target.value)}
-                >
-                  <option value="">Elige un curso…</option>
-                  {courses.map((course) => (
-                    <option key={course.id} value={course.id}>
-                      {course.title}
-                    </option>
-                  ))}
-                </select>
+                  onChange={selectCourse}
+                  placeholder="Elige un curso…"
+                  emptyText="Ningún curso coincide con la búsqueda"
+                  options={courses.map((course) => ({
+                    value: course.id,
+                    label: course.title,
+                    hint: course.categoryName,
+                  }))}
+                />
               </FormField>
               <FormField
                 label="Provincia ({provincia})"
