@@ -9,7 +9,7 @@
    that cascade in, the enrolment button and quick contact at the bottom.
    --------------------------------------------------------------------------------------------- */
 @media (max-width: 900px) {
-  /* Hamburger: round brand-yellow button with three equal dark bars that morph into an X. */
+  /* Hamburger: flat round button in the brand orange, three dark bars that morph into an X. */
   .menu {
     position: relative;
     display: block;
@@ -19,7 +19,7 @@
     border: 0;
     border-radius: 50%;
     background: var(--accent);
-    box-shadow: 0 8px 20px rgba(255, 182, 6, 0.35);
+    box-shadow: none;
     cursor: pointer;
     transition:
       transform 0.25s ease,
@@ -51,7 +51,7 @@
   }
   .menu.is-open {
     background: #fff;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    box-shadow: none;
   }
   .menu.is-open > span:nth-child(1) {
     transform: translateY(6px) rotate(45deg);
