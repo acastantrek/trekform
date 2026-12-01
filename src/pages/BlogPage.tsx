@@ -258,21 +258,24 @@ export function BlogPostPage() {
           ) : (
             <Markdown content={post.content} className="blog-article-content" />
           )}
-          <aside className="blog-article-cta">
-            <span className="blog-article-cta__icon" aria-hidden="true">
-              <CalendarCheck size={30} strokeWidth={1.8} />
-            </span>
-            <div className="blog-article-cta__text">
-              <span>¿Quieres formarte?</span>
-              <h2>
-                Consulta las próximas <em>convocatorias.</em>
-              </h2>
-              <p>Elige ciudad y fecha, y reserva tu plaza online en unos minutos.</p>
-            </div>
-            <Link to="/inscripciones" className="blog-article-cta__button">
-              Ver inscripciones <ArrowRight size={18} />
-            </Link>
-          </aside>
+          {/* Course articles already end with their own enrolment buttons and phone lines. */}
+          {!post.isCourseArticle && (
+            <aside className="blog-article-cta">
+              <span className="blog-article-cta__icon" aria-hidden="true">
+                <CalendarCheck size={30} strokeWidth={1.8} />
+              </span>
+              <div className="blog-article-cta__text">
+                <span>¿Quieres formarte?</span>
+                <h2>
+                  Consulta las próximas <em>convocatorias.</em>
+                </h2>
+                <p>Elige ciudad y fecha, y reserva tu plaza online en unos minutos.</p>
+              </div>
+              <Link to="/inscripciones" className="blog-article-cta__button">
+                Ver inscripciones <ArrowRight size={18} />
+              </Link>
+            </aside>
+          )}
           <ArticleClosing withPhones={post.isCourseArticle} />
         </div>
       </div>

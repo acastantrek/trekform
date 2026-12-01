@@ -854,7 +854,8 @@
 
 /* Phone line per city, fixed at the end of course articles: a header plus one tile per city. */
 .blog-article-phones {
-  margin-top: 24px;
+  /* Course articles only: it follows the article text directly. */
+  margin-top: 48px;
   padding: 32px;
   border: 1px solid var(--border);
   border-radius: 24px;
@@ -1077,13 +1078,6 @@
     transform 0.2s ease,
     box-shadow 0.2s ease,
     border-color 0.2s ease;
-}
-.course-facts__item::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 4px;
-  background: var(--accent);
 }
 .course-facts__item:hover {
   border-color: var(--accent-soft);
