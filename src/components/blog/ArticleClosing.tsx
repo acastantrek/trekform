@@ -1,4 +1,4 @@
-import { Phone } from 'lucide-react'
+import { Headset, Phone } from 'lucide-react'
 import { contactPhones, telHref } from '../../lib/contactPhones'
 import { socialLinks } from '../../lib/socialLinks'
 
@@ -12,15 +12,26 @@ export function ArticleClosing({ withPhones }: { withPhones: boolean }) {
     <>
       {withPhones && (
         <section className="blog-article-phones" aria-label="Teléfonos de Trekform">
-          <p>
-            <strong>Llámanos</strong> y te informamos sin compromiso.
-          </p>
+          <header className="blog-article-phones__head">
+            <span className="blog-article-phones__badge" aria-hidden="true">
+              <Headset size={24} strokeWidth={1.8} />
+            </span>
+            <div>
+              <h2>Llámanos</h2>
+              <p>Te informamos sin compromiso. Elige la sede más cercana.</p>
+            </div>
+          </header>
           <ul>
             {contactPhones.map(({ city, phone }) => (
               <li key={city}>
                 <a href={telHref(phone)}>
-                  <Phone size={14} aria-hidden="true" />
-                  <span>{city}</span> {phone}
+                  <span className="blog-article-phones__icon" aria-hidden="true">
+                    <Phone size={16} />
+                  </span>
+                  <span className="blog-article-phones__text">
+                    <span className="blog-article-phones__city">{city}</span>
+                    <span className="blog-article-phones__number">{phone}</span>
+                  </span>
                 </a>
               </li>
             ))}

@@ -1,5 +1,5 @@
 ﻿import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { ArrowLeft, ArrowRight, CalendarDays, Search } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarCheck, CalendarDays, Search } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { Markdown } from '../components/common/Markdown'
 import { useScrollReveal } from '../hooks/useScrollReveal'
@@ -256,14 +256,18 @@ export function BlogPostPage() {
             <Markdown content={post.content} className="blog-article-content" />
           )}
           <aside className="blog-article-cta">
-            <div>
-              <span>¿QUIERES FORMARTE?</span>
+            <span className="blog-article-cta__icon" aria-hidden="true">
+              <CalendarCheck size={30} strokeWidth={1.8} />
+            </span>
+            <div className="blog-article-cta__text">
+              <span>¿Quieres formarte?</span>
               <h2>
-                Consulta las próximas <span>convocatorias.</span>
+                Consulta las próximas <em>convocatorias.</em>
               </h2>
+              <p>Elige ciudad y fecha, y reserva tu plaza online en unos minutos.</p>
             </div>
-            <Link to="/inscripciones">
-              Ver inscripciones <ArrowRight size={17} />
+            <Link to="/inscripciones" className="blog-article-cta__button">
+              Ver inscripciones <ArrowRight size={18} />
             </Link>
           </aside>
           <ArticleClosing withPhones={post.isCourseArticle} />
