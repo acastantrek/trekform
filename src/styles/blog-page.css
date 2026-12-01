@@ -302,6 +302,10 @@
   line-height: 1.12;
   letter-spacing: -0.02em;
   color: var(--navy);
+  /* Centred, with lines of similar length; words are never split with hyphens. */
+  text-align: center;
+  text-wrap: balance;
+  hyphens: manual;
 }
 .blog-card h3 a:hover {
   color: var(--navy);
@@ -447,14 +451,18 @@
   padding: 32px 0 0;
   text-align: left;
 }
+/* The photo breaks out wider than the title and text (up to 1320px), centred on the page. */
 .blog-course-hero__media {
   position: relative;
+  left: 50%;
+  width: min(1320px, calc(100vw / var(--zoom) - 48px));
   margin: 0;
+  translate: -50% 0;
 }
 .blog-course-hero__media img {
   display: block;
   width: 100%;
-  height: clamp(280px, calc(52vw / var(--zoom)), 760px);
+  height: clamp(300px, calc(55vw / var(--zoom)), 800px);
   object-fit: cover;
 }
 /* Catalogue images have white bands baked in (~68px of 630 top and bottom): the frame takes the
@@ -511,6 +519,11 @@
   .blog-article--course .blog-article-body {
     padding-top: 36px;
   }
+  .blog-course-hero__media {
+    left: 0;
+    width: 100%;
+    translate: none;
+  }
   .blog-course-hero__date {
     left: 14px;
     padding: 8px 12px;
@@ -525,8 +538,8 @@
   line-height: 1.65;
 }
 .blog-article-cover {
-  width: min(1200px, calc(100% - 48px));
-  height: clamp(240px, calc(40vw / var(--zoom)), 580px);
+  width: min(1320px, calc(100% - 48px));
+  height: clamp(260px, calc(44vw / var(--zoom)), 650px);
   display: block;
   margin: 0 auto;
   object-fit: cover;
@@ -826,7 +839,7 @@
   }
   .blog-article-cover {
     width: calc(100% - 28px);
-    height: 220px;
+    height: 260px;
     border-radius: 12px;
   }
   .blog-article h1 {
@@ -879,11 +892,17 @@
 }
 .blog-article-phones ul {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  /* 8 cities: 4 on top, 4 below (2 columns on narrow screens). */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+@media (max-width: 900px) {
+  .blog-article-phones ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .blog-article-phones a {
   display: flex;
@@ -949,7 +968,7 @@
     border-radius: 18px;
   }
   .blog-article-phones ul {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
   .blog-article-phones__number {

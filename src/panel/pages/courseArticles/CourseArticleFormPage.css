@@ -81,3 +81,10 @@
     0 8px 20px rgba(46, 46, 46, 0.26);
   transform: translateY(-1px);
 }
+
+/* In the preview the photo stays within the pane (on the public page it is wider than the text). */
+.course-article-preview__page .blog-course-hero__media {
+  left: 0;
+  width: 100%;
+  translate: none;
+}
