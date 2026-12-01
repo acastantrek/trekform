@@ -277,7 +277,7 @@
 }
 .success-section {
   padding: 80px max(calc(6vw / var(--zoom)), 32px);
-  background: #f5f5f4;
+  background: #fff;
 }
 .center-heading {
   max-width: 740px;
@@ -438,29 +438,15 @@
   align-items: center;
   gap: clamp(32px, calc(5vw / var(--zoom)), 80px);
 }
+/* The logo sits straight on the section's white, with no card around it. */
 .success-visual {
-  position: relative;
   display: grid;
   place-items: center;
-  aspect-ratio: 1 / 1;
-  max-height: 560px;
-  padding: 40px;
-  border-radius: 24px;
-  background: #fff;
-  box-shadow: 0 24px 60px rgba(46, 46, 46, 0.1);
-  overflow: hidden;
-}
-/* Soft warm glow behind the logo. */
-.success-visual::before {
-  content: '';
-  position: absolute;
-  inset: 12%;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 182, 6, 0.18), transparent 70%);
 }
 .success-visual img {
   position: relative;
-  width: min(100%, 460px);
+  /* Not wider than the image itself (424px), so it stays sharp. */
+  width: min(100%, 424px);
   height: auto;
   animation: success-float 6s ease-in-out infinite;
 }
@@ -468,152 +454,146 @@
   margin-bottom: 28px;
 }
 
-.success-keys__card {
-  position: relative;
-  overflow: hidden;
-  min-height: 250px;
-  padding: 34px 34px 40px;
-  border: 1px solid #e4e7e2;
-  border-radius: 20px;
-  background: #fff;
-  box-shadow: 0 18px 44px rgba(46, 46, 46, 0.08);
-}
-.success-keys__card > * {
-  animation: success-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.success-keys__card h3 {
-  margin: 22px 0 10px;
-  color: var(--navy);
-  font-family: 'Inter Tight', sans-serif;
-  font-size: 26px;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  animation-delay: 0.08s;
-}
-.success-keys__card p {
-  max-width: 460px;
+/* Row of icons, one per key. The active one is dark, lifted and ringed by a progress circle. */
+.success-keys__icons {
+  display: grid;
+  grid-template-columns: repeat(var(--success-count), minmax(0, 1fr));
+  gap: clamp(6px, calc(1.2vw / var(--zoom)), 14px);
   margin: 0;
-  color: #666;
-  font-size: 16px;
-  line-height: 1.6;
-  animation-delay: 0.16s;
-}
-/* Big faint number in the corner. */
-.success-keys__number {
-  position: absolute;
-  top: 10px;
-  right: 24px;
-  color: rgba(255, 182, 6, 0.18);
-  font-family: 'Inter Tight', sans-serif;
-  font-size: 96px;
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.04em;
-}
-.success-keys__icon {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: 18px;
-  background: var(--navy);
-  color: var(--accent);
-  box-shadow: 0 12px 26px rgba(46, 46, 46, 0.2);
-  animation-name: success-pop;
-  animation-duration: 0.7s;
-}
-.success-keys__icon svg {
-  width: 30px;
-  height: 30px;
-}
-/* Time left on this key; when it fills, the next one comes in. */
-.success-keys__progress {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 5px;
-  background: #f1efe9;
-  animation: none;
-}
-.success-keys__progress > span {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  transform-origin: left;
-  animation: success-progress var(--success-step) linear both;
-}
-.success-keys:hover .success-keys__progress > span,
-.success-keys:focus-within .success-keys__progress > span {
-  animation-play-state: paused;
-}
-
-.success-keys__list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 18px 0 0;
   padding: 0;
   list-style: none;
 }
-.success-keys__list button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  background: transparent;
-  color: #555;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.25;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease;
-}
-.success-keys__list button span {
-  flex: none;
+.success-keys__icons li {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+}
+.success-keys__icons button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 76px;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: 1px solid #e4e7e2;
   border-radius: 50%;
-  background: #e9e7e1;
+  background: #fff;
   color: var(--navy);
-  font-size: 12px;
-  font-weight: 900;
+  box-shadow: 0 10px 22px rgba(46, 46, 46, 0.07);
+  cursor: pointer;
   transition:
-    background-color 0.2s ease,
-    transform 0.2s ease;
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
 }
-.success-keys__list button:hover,
-.success-keys__list button:focus-visible {
-  border-color: #e4e7e2;
-  background: #fff;
-  color: var(--navy);
+.success-keys__icons button > svg:first-child {
+  width: 42%;
+  height: 42%;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.success-keys__list button.is-active {
+.success-keys__icons button:hover,
+.success-keys__icons button:focus-visible {
   border-color: var(--accent-soft);
-  background: #fff;
-  color: var(--navy);
-  box-shadow: 0 8px 20px rgba(255, 182, 6, 0.16);
+  transform: translateY(-3px);
 }
-.success-keys__list button.is-active span {
-  background: var(--accent);
-  transform: scale(1.08);
+.success-keys__icons button.is-active {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--accent);
+  box-shadow:
+    0 0 0 6px rgba(255, 182, 6, 0.16),
+    0 16px 30px rgba(46, 46, 46, 0.24);
+  transform: translateY(-6px) scale(1.06);
+}
+.success-keys__icons button.is-active > svg:first-child {
+  animation: success-pop 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Progress ring around the active icon: closes in --success-step, then the next key comes. */
+.success-keys__ring {
+  position: absolute;
+  inset: -7px;
+  width: calc(100% + 14px);
+  height: calc(100% + 14px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+.success-keys__ring circle {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: success-ring var(--success-step) linear forwards;
+}
+.success-keys:hover .success-keys__ring circle,
+.success-keys:focus-within .success-keys__ring circle {
+  animation-play-state: paused;
+}
+
+/* Text of the active key, with a pointer that slides under the active icon. */
+.success-keys__text {
+  position: relative;
+  min-height: 190px;
+  margin-top: 26px;
+  padding: 30px 32px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #fff8e6 0%, #ffffff 70%);
+  border: 1px solid rgba(255, 182, 6, 0.3);
+  box-shadow: 0 18px 44px rgba(46, 46, 46, 0.07);
+}
+.success-keys__text::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: calc((var(--success-active) + 0.5) / var(--success-count) * 100%);
+  width: 16px;
+  height: 16px;
+  border-top: 1px solid rgba(255, 182, 6, 0.3);
+  border-left: 1px solid rgba(255, 182, 6, 0.3);
+  background: #fff8e6;
+  transform: translateX(-50%) rotate(45deg);
+}
+.success-keys__text > * {
+  animation: success-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.success-keys__step {
+  display: inline-block;
+  color: #9a7a2c;
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+.success-keys__step small {
+  color: #bdb6a4;
+  font-size: 12px;
+}
+.success-keys__text h3 {
+  margin: 8px 0 10px;
+  color: var(--navy);
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 27px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  animation-delay: 0.07s;
+}
+.success-keys__text p {
+  max-width: 520px;
+  margin: 0;
+  color: #5f5f5b;
+  font-size: 17px;
+  line-height: 1.6;
+  animation-delay: 0.14s;
 }
 
 @keyframes success-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 18px, 0);
-    filter: blur(4px);
+    transform: translate3d(0, 16px, 0);
+    filter: blur(5px);
   }
   to {
     opacity: 1;
@@ -623,24 +603,18 @@
 }
 @keyframes success-pop {
   0% {
-    opacity: 0;
-    transform: scale(0.5) rotate(-20deg);
+    transform: scale(0.4) rotate(-25deg);
   }
   60% {
-    opacity: 1;
-    transform: scale(1.1) rotate(6deg);
+    transform: scale(1.15) rotate(8deg);
   }
   100% {
-    opacity: 1;
     transform: none;
   }
 }
-@keyframes success-progress {
-  from {
-    transform: scaleX(0);
-  }
+@keyframes success-ring {
   to {
-    transform: scaleX(1);
+    stroke-dashoffset: 0;
   }
 }
 @keyframes success-float {
@@ -657,44 +631,45 @@
   .success-layout {
     grid-template-columns: minmax(0, 1fr);
   }
-  .success-visual {
-    aspect-ratio: auto;
-    max-height: none;
-    padding: 28px;
-  }
   .success-visual img {
-    width: min(100%, 340px);
+    width: min(100%, 300px);
   }
 }
 @media (max-width: 640px) {
   .success-section {
     padding: 56px 20px;
   }
-  .success-keys__card {
-    min-height: 0;
-    padding: 26px 22px 32px;
+  .success-keys__icons button.is-active {
+    box-shadow:
+      0 0 0 4px rgba(255, 182, 6, 0.16),
+      0 10px 20px rgba(46, 46, 46, 0.22);
+    transform: translateY(-4px) scale(1.04);
   }
-  .success-keys__card h3 {
+  .success-keys__ring {
+    inset: -5px;
+    width: calc(100% + 10px);
+    height: calc(100% + 10px);
+  }
+  .success-keys__text {
+    min-height: 0;
+    margin-top: 20px;
+    padding: 24px 20px;
+  }
+  .success-keys__text h3 {
     font-size: 22px;
   }
-  .success-keys__card p {
+  .success-keys__text p {
     font-size: 15px;
   }
-  .success-keys__number {
-    font-size: 72px;
-  }
-  .success-keys__list {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
-/* No motion: everything shows at once and the keys only change when clicked. */
+/* No motion: nothing animates and the keys only change when an icon is clicked. */
 @media (prefers-reduced-motion: reduce) {
   .success-visual img,
-  .success-keys__card > *,
-  .success-keys__progress > span {
+  .success-keys__text > *,
+  .success-keys__icons button.is-active > svg:first-child {
     animation: none;
   }
-  .success-keys__progress {
+  .success-keys__ring {
     display: none;
   }
 }
