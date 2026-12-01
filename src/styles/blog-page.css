@@ -153,35 +153,123 @@
   gap: 24px;
 }
 .blog-card {
+  position: relative;
   min-width: 0;
   overflow: hidden;
   background: #fff;
   border: 1px solid #deded9;
   border-radius: 12px;
   box-shadow: 0 10px 24px rgba(46, 46, 46, 0.08);
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
 }
-.blog-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 18px 36px rgba(46, 46, 46, 0.13);
+/* Keeps the slow, staggered scroll reveal ([data-reveal]: opacity + transform) and adds quick
+   hover transitions. The hover lift uses `translate`, separate from the reveal's `transform`. */
+.blog-grid .blog-card[data-reveal] {
+  transition:
+    opacity 0.74s ease var(--reveal-delay),
+    transform 0.74s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay),
+    translate 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s ease,
+    border-color 0.35s ease;
+}
+/* Accent bar that grows along the bottom edge on hover. */
+.blog-card::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.blog-grid .blog-card.is-visible:hover,
+.blog-grid .blog-card.is-visible:focus-within {
+  border-color: var(--accent-soft);
+  box-shadow:
+    0 24px 48px rgba(46, 46, 46, 0.16),
+    0 8px 22px rgba(255, 182, 6, 0.18);
+  translate: 0 -8px;
+}
+.blog-card:hover::after,
+.blog-card:focus-within::after {
+  transform: scaleX(1);
 }
 .blog-card-image {
+  position: relative;
   height: 196px;
   display: block;
   overflow: hidden;
   background: #ececea;
+}
+/* Dark gradient over the photo so the "Leer artículo" chip stands out. */
+.blog-card-image::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 35%, rgba(46, 46, 46, 0.6) 100%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
 }
 .blog-card-image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.3s ease;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.blog-card:hover .blog-card-image img {
-  transform: scale(1.04);
+.blog-card-read {
+  position: absolute;
+  z-index: 1;
+  left: 16px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 900;
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition:
+    opacity 0.3s ease,
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.blog-card:hover .blog-card-image img,
+.blog-card:focus-within .blog-card-image img {
+  transform: scale(1.08);
+}
+.blog-card:hover .blog-card-image::after,
+.blog-card:focus-within .blog-card-image::after {
+  opacity: 1;
+}
+.blog-card:hover .blog-card-read,
+.blog-card:focus-within .blog-card-read {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+@media (hover: none) {
+  .blog-card-read,
+  .blog-card-image::after {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blog-card::after,
+  .blog-card-image img,
+  .blog-card-read {
+    transition: none;
+  }
+  .blog-grid .blog-card.is-visible:hover {
+    translate: none;
+  }
+  .blog-card:hover .blog-card-image img {
+    transform: none;
+  }
 }
 .blog-meta {
   position: relative;

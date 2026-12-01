@@ -184,6 +184,9 @@ function BlogCard({ post, index }: { post: BlogPost; index: number }) {
     >
       <Link className="blog-card-image" to={`/blog/${post.slug}`}>
         <img src={post.image} alt="" />
+        <span className="blog-card-read" aria-hidden="true">
+          Leer artículo <ArrowRight size={15} />
+        </span>
       </Link>
       <div className="blog-meta">
         <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
