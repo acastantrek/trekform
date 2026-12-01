@@ -9,8 +9,8 @@
   ShieldCheck,
   Zap,
 } from 'lucide-react'
-import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import { SuccessKeys } from '../components/about/SuccessKeys'
 import { useTrekformStats } from '../components/home/trekformStats'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useScrollReveal } from '../hooks/useScrollReveal'
@@ -105,9 +105,6 @@ export function AboutPage() {
             alt="Alumno de Trekform a los mandos de una carretilla elevadora"
             style={{ objectPosition: '42% center' }}
           />
-          <span>
-            <strong>+20</strong> años de experiencia
-          </span>
         </div>
         <div className="who-copy" data-reveal data-reveal-delay="0.12">
           <span className="kicker" data-reveal data-reveal-delay="0.14">
@@ -140,24 +137,17 @@ export function AboutPage() {
       </section>
 
       <section className="success-section" data-reveal>
-        <div className="center-heading" data-reveal data-reveal-delay="0.05">
-          <span className="kicker">TREKFORM</span>
-          <h2>
-            Claves de <span>nuestro éxito</span>
-          </h2>
-        </div>
-        <div className="strength-grid">
-          {strengths.map(({ icon: Icon, title, text }, index) => (
-            <article
-              key={title}
-              data-reveal
-              style={{ '--reveal-delay': `${0.06 + index * 0.05}s` } as CSSProperties}
-            >
-              <Icon />
-              <h3>{title}</h3>
-              <p>{text}</p>
-            </article>
-          ))}
+        <div className="success-layout">
+          <div className="success-visual" data-reveal data-reveal-delay="0.05">
+            <img src="/imagenes/aniversario-20-anos.png" alt="20 años formando" />
+          </div>
+          <div className="success-content" data-reveal data-reveal-delay="0.12">
+            <span className="kicker">TREKFORM</span>
+            <h2>
+              Claves de <span>nuestro éxito</span>
+            </h2>
+            <SuccessKeys items={strengths} />
+          </div>
         </div>
       </section>
 
