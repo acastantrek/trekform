@@ -1173,3 +1173,154 @@
     gap: 20px;
   }
 }
+
+/* ---------------------------------------------------------------------------------------------
+   Course article: responsive adjustments (tablet and mobile)
+   --------------------------------------------------------------------------------------------- */
+@media (max-width: 760px) {
+  /* On narrow screens the title wraps at a readable size instead of shrinking to one line
+     (the !important beats the inline size set by CourseArticleHero). */
+  .blog-article .blog-course-hero h1 {
+    overflow: visible;
+    font-size: clamp(24px, calc(5.6vw / var(--zoom)), 32px) !important;
+    line-height: 1.2;
+    white-space: normal;
+    text-overflow: clip;
+    overflow-wrap: break-word;
+  }
+}
+@media (max-width: 620px) {
+  /* Same side margin as the hero (20px), so photo, title and text line up. */
+  .blog-article--course .blog-article-body {
+    padding: 36px 20px 64px;
+  }
+  .blog-course-hero__media img {
+    height: clamp(220px, calc(62vw / var(--zoom)), 380px);
+  }
+  .blog-article--course .blog-article-content > p,
+  .blog-article--course .blog-article-content > ul,
+  .blog-article--course .blog-article-content > ol,
+  .blog-article--course .blog-article-content > blockquote {
+    margin-bottom: 20px;
+    font-size: 16.5px;
+    line-height: 1.75;
+  }
+  .blog-article--course .blog-article-content > h1 {
+    font-size: 24px;
+  }
+  .blog-article--course .blog-article-content > h2,
+  .course-video-split__text h2 {
+    margin-top: 32px;
+    font-size: 21px;
+  }
+  .blog-article--course .blog-article-content > h3 {
+    font-size: 19px;
+  }
+  /* Wide tables scroll sideways instead of pushing the page wider. */
+  .blog-article--course .blog-article-content table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* "Curso de…" / "¡Inscríbete ahora!": stacked, full width, long labels wrap. */
+  .blog-article--course .md-cta {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin: 24px 0;
+  }
+  .blog-article--course .md-cta__button,
+  .blog-article--course .blog-article-content a.md-cta__button {
+    justify-content: center;
+    padding: 14px 20px;
+    text-align: center;
+  }
+  .course-video-split {
+    margin: 28px 0;
+  }
+  .course-video-split__text h2 {
+    margin-top: 0;
+  }
+  .blog-article--course .md-video__play {
+    width: 56px;
+    height: 56px;
+    margin: -28px 0 0 -28px;
+  }
+  /* Key facts: two per row while they fit. */
+  .course-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 28px;
+  }
+  /* An odd last card takes the whole row instead of sitting alone on the left. */
+  .course-facts__item:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .course-facts__item {
+    padding: 18px 12px 16px;
+  }
+  .course-facts__text strong {
+    font-size: 15px;
+  }
+  .blog-article-cta {
+    margin-top: 40px;
+  }
+  .blog-article-cta__icon {
+    transform: rotate(-6deg) scale(0.9);
+  }
+}
+@media (max-width: 340px) {
+  .course-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 420px) {
+  .course-facts__icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+  .course-facts__icon svg {
+    width: 20px;
+    height: 20px;
+  }
+  .course-facts__label {
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+  .course-facts__text strong {
+    font-size: 14px;
+  }
+  .course-facts__text strong.is-secondary {
+    font-size: 13px;
+  }
+  /* Phones stay 2 per row: compact tiles without the round icon. */
+  .blog-article-phones a {
+    padding: 10px 12px;
+  }
+  .blog-article-phones__icon {
+    display: none;
+  }
+  .blog-article-phones__city {
+    font-size: 11px;
+  }
+  .blog-article-phones__number {
+    font-size: 15px;
+  }
+  .blog-article-phones__head {
+    align-items: flex-start;
+  }
+  .blog-article-phones__badge {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+  .blog-article-phones h2 {
+    font-size: 21px;
+  }
+  .blog-article-cta h2 {
+    font-size: 22px;
+  }
+  .blog-article-social div {
+    justify-content: flex-start;
+  }
+}
