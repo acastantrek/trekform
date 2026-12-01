@@ -1,5 +1,6 @@
+/* The editor uses the whole width of the panel. */
 .panel-app .course-article-layout {
-  max-width: 980px;
+  width: 100%;
 }
 
 .panel-app .course-article-facts {

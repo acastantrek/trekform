@@ -165,13 +165,18 @@ function formatTowns(towns: string) {
 
 function fill(text: string, data: CourseArticleData) {
   const phone = phoneForPlace(data.city)
-  return text
-    .replaceAll('{tema}', data.topic)
-    .replaceAll('{provincia}', data.city)
-    .replaceAll('{ciudad}', data.city)
-    .replaceAll('{telefono}', `[${phone}](${telHref(phone)})`)
-    .replaceAll('{municipios}', formatTowns(data.towns) || 'su área metropolitana')
-    .replaceAll('{video}', data.videoUrl.trim())
+  return (
+    text
+      .replaceAll('{tema}', data.topic)
+      .replaceAll('{provincia}', data.city)
+      .replaceAll('{ciudad}', data.city)
+      .replaceAll('{telefono}', `[${phone}](${telHref(phone)})`)
+      .replaceAll('{municipios}', formatTowns(data.towns) || 'su área metropolitana')
+      .replaceAll('{video}', data.videoUrl.trim())
+      // Any plain link to the registrations page (e.g. "plataforma de inscripciones") opens it
+      // filtered by the article's course and province, like the "¡Inscríbete ahora!" button.
+      .replaceAll('](/inscripciones)', `](${registrationsUrl(data)})`)
+  )
 }
 
 /** The key facts that have both a label and a value, each value split into its lines. */
@@ -203,6 +208,18 @@ export function articleFacts(data: CourseArticleData) {
  * cards (CourseArticleFacts) and asks for the body without them; the copy stored in
  * blog_posts.content keeps them as a plain list so it still reads well on its own.
  */
+/**
+ * Registrations page filtered by the article's course and province, the same `?curso=` /
+ * `?provincia=` link the catalog uses. Plain `/inscripciones` when neither is set.
+ */
+export function registrationsUrl(data: Pick<CourseArticleData, 'courseTitle' | 'city'>) {
+  const params = new URLSearchParams()
+  if (data.courseTitle.trim()) params.set('curso', data.courseTitle.trim())
+  if (data.city.trim()) params.set('provincia', data.city.trim())
+  const query = params.toString()
+  return query ? `/inscripciones?${query}#registration-results` : '/inscripciones'
+}
+
 export function buildArticleMarkdown(data: CourseArticleData, { withFacts = false } = {}) {
   const parts: string[] = []
 
@@ -214,7 +231,7 @@ export function buildArticleMarkdown(data: CourseArticleData, { withFacts = fals
   }
 
   // Both CTAs on one line: Markdown renders them side by side.
-  const ctas = ['[[cta: ¡Inscríbete ahora! | /inscripciones]]']
+  const ctas = [`[[cta: ¡Inscríbete ahora! | ${registrationsUrl(data)}]]`]
   if (data.courseSlug) {
     ctas.unshift(
       `[[cta: Curso de ${data.topic} en ${data.city} | /cursos-trekform/${data.courseSlug}]]`,
