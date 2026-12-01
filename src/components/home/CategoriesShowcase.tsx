@@ -1,32 +1,8 @@
-import {
-  ArrowRight,
-  ArrowUpFromLine,
-  Box,
-  Forklift,
-  HardHat,
-  LayoutGrid,
-  Monitor,
-  Radio,
-  ShieldCheck,
-  UtensilsCrossed,
-  Warehouse,
-  type LucideIcon,
-} from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import { categoryIcon } from '../../lib/categoryIcons'
 import { getCategoriesOverview, type CategoryOverview } from '../../services/categories'
-
-const categoryIcons: Record<string, LucideIcon> = {
-  'maquinaria-industrial': Forklift,
-  'trabajos-en-altura': ArrowUpFromLine,
-  'espacios-confinados': Box,
-  'formacion-telco': Radio,
-  'trekform-online': Monitor,
-  'construccion-metal': HardHat,
-  prevencion: ShieldCheck,
-  logistica: Warehouse,
-  hosteleria: UtensilsCrossed,
-}
 
 // Photo shown on each category card, fading in from the left.
 const categoryImages: Record<string, string> = {
@@ -67,7 +43,7 @@ export function CategoriesShowcase() {
       </div>
       <div className="category-grid">
         {categories.map((category, index) => {
-          const Icon = categoryIcons[category.slug] ?? LayoutGrid
+          const Icon = categoryIcon(category.slug)
           const image = categoryImages[category.slug]
           return (
             <Link

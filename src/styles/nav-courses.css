@@ -1,0 +1,246 @@
+/* "Cursos" in the navbar: dropdown with the course categories. */
+.nav-courses {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.nav-courses__toggle {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.75;
+  transition:
+    transform 0.25s ease,
+    opacity 0.2s ease,
+    color 0.2s ease;
+}
+.nav-courses.is-open .nav-courses__toggle {
+  color: var(--accent);
+  opacity: 1;
+  transform: rotate(180deg);
+}
+
+/* Panel: hidden until open, then drops in. The padding-top is an invisible bridge between
+   "Cursos" and the card, so the mouse can travel down without closing it. */
+.nav-courses__panel {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  z-index: 60;
+  width: 600px;
+  padding-top: 26px;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 10px);
+  transition:
+    opacity 0.22s ease,
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.3s;
+}
+.nav-courses.is-open .nav-courses__panel {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+  transition:
+    opacity 0.22s ease,
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s;
+}
+.nav-courses__inner {
+  position: relative;
+  padding: 22px;
+  border-radius: 20px;
+  background: #fff;
+  color: var(--navy);
+  box-shadow:
+    0 30px 70px rgba(20, 20, 20, 0.28),
+    0 0 0 1px rgba(46, 46, 46, 0.06);
+}
+/* Little arrow pointing up at "Cursos". */
+.nav-courses__inner::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px 0 0 0;
+  background: #fff;
+  transform: translateX(-50%) rotate(45deg);
+}
+/* Accent line along the top of the card. */
+.nav-courses__inner::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 22px;
+  right: 22px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-soft));
+}
+.nav-courses__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 6px 14px;
+}
+.nav-courses__head span {
+  color: #9a7a2c;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.nav-courses__head strong {
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 800;
+}
+.nav-courses ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Items cascade in when the panel opens. */
+.nav-courses.is-open li {
+  animation: nav-courses-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--item-index) * 30ms + 60ms);
+}
+
+/* Reset the generic `.nav a` underline/lift for the links inside the panel. */
+.nav .nav-courses__panel a::after {
+  display: none;
+}
+.nav .nav-courses__panel a:hover {
+  transform: none;
+}
+.nav .nav-courses__panel li a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 14px;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  transition: background-color 0.2s ease;
+}
+.nav-courses__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #f4f3ef;
+  color: var(--navy);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-courses__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.nav-courses__text small {
+  color: #8a8a85;
+  font-size: 12px;
+  font-weight: 600;
+}
+.nav-courses__arrow {
+  flex: none;
+  color: var(--accent);
+  opacity: 0;
+  transform: translateX(-6px);
+  transition:
+    opacity 0.2s ease,
+    transform 0.25s ease;
+}
+.nav .nav-courses__panel li a:hover,
+.nav .nav-courses__panel li a:focus-visible {
+  background: #fff8e6;
+}
+.nav-courses__panel li a:hover .nav-courses__icon,
+.nav-courses__panel li a:focus-visible .nav-courses__icon {
+  background: var(--navy);
+  color: var(--accent);
+  transform: scale(1.06) rotate(-6deg);
+}
+.nav-courses__panel li a:hover .nav-courses__arrow,
+.nav-courses__panel li a:focus-visible .nav-courses__arrow {
+  opacity: 1;
+  transform: none;
+}
+.nav .nav-courses__panel a.nav-courses__all {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 999px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.nav .nav-courses__panel a.nav-courses__all:hover,
+.nav .nav-courses__panel a.nav-courses__all:focus-visible {
+  background: var(--accent);
+  color: var(--navy);
+}
+
+@keyframes nav-courses-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Mobile menu: no dropdown, "Cursos" is a plain link like the others. */
+@media (max-width: 900px) {
+  .nav-courses__toggle,
+  .nav-courses__panel {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-courses__panel,
+  .nav-courses.is-open .nav-courses__panel,
+  .nav-courses__toggle,
+  .nav-courses__icon,
+  .nav-courses__arrow {
+    transition: none;
+  }
+  .nav-courses.is-open li {
+    animation: none;
+  }
+}

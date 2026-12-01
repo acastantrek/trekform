@@ -1,0 +1,332 @@
+/* Mobile-only parts of the navbar, hidden on desktop. */
+.nav-mobile-extra,
+.nav-backdrop {
+  display: none;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Mobile navbar (max 900px): a full-height panel that drops in under the header, with big links
+   that cascade in, the enrolment button and quick contact at the bottom.
+   --------------------------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  /* Hamburger: round brand-yellow button with three equal dark bars that morph into an X. */
+  .menu {
+    position: relative;
+    display: block;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 8px 20px rgba(255, 182, 6, 0.35);
+    cursor: pointer;
+    transition:
+      transform 0.25s ease,
+      box-shadow 0.25s ease,
+      background-color 0.25s ease;
+  }
+  .menu:active {
+    transform: scale(0.94);
+  }
+  .menu > span {
+    position: absolute;
+    left: 14px;
+    width: 18px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--navy);
+    transition:
+      transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease;
+  }
+  .menu > span:nth-child(1) {
+    top: 16px;
+  }
+  .menu > span:nth-child(2) {
+    top: 22px;
+  }
+  .menu > span:nth-child(3) {
+    top: 28px;
+  }
+  .menu.is-open {
+    background: #fff;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  }
+  .menu.is-open > span:nth-child(1) {
+    transform: translateY(6px) rotate(45deg);
+  }
+  .menu.is-open > span:nth-child(2) {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  .menu.is-open > span:nth-child(3) {
+    transform: translateY(-6px) rotate(-45deg);
+  }
+
+  /* Panel: always rendered so it can animate, hidden until .open. The header has a
+     backdrop-filter, so the panel is positioned against it (top: 100%). */
+  .nav,
+  .nav.open {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    height: calc(100dvh - 88px);
+    padding: 14px 22px 24px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-bottom: 0;
+    border-radius: 0 0 26px 26px;
+    background: #fff;
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.25);
+    visibility: hidden;
+    opacity: 0;
+    clip-path: inset(0 0 100% 0 round 0 0 26px 26px);
+    transition:
+      clip-path 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.25s ease,
+      visibility 0s linear 0.45s;
+  }
+  .nav.open {
+    visibility: visible;
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round 0 0 26px 26px);
+    transition:
+      clip-path 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease,
+      visibility 0s;
+  }
+
+  /* Rows cascade in when the panel opens. */
+  .nav > .nav-row,
+  .nav > .nav-mobile-extra {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  .nav.open > .nav-row,
+  .nav.open > .nav-mobile-extra {
+    animation: nav-row-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--nav-index) * 45ms + 90ms);
+  }
+  .nav-row {
+    border-bottom: 1px solid #efeee9;
+  }
+
+  /* Big links with a chevron on the right; the current page gets an accent bar. */
+  .nav .nav-row > a,
+  .nav .nav-courses > a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 17px 4px;
+    color: var(--navy);
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    transition:
+      color 0.2s ease,
+      padding-left 0.25s ease;
+  }
+  .nav .nav-row > a::after,
+  .nav .nav-courses > a::after {
+    content: '';
+    position: absolute;
+    left: auto;
+    right: 8px;
+    bottom: auto;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    border-top: 2px solid currentColor;
+    border-right: 2px solid currentColor;
+    background: none;
+    opacity: 0.35;
+    transform: translateY(-50%) rotate(45deg);
+    transition:
+      opacity 0.2s ease,
+      right 0.25s ease;
+  }
+  .nav .nav-row > a:hover,
+  .nav .nav-row > a:focus-visible,
+  .nav .nav-courses > a:hover {
+    color: var(--navy);
+    padding-left: 10px;
+    transform: none;
+  }
+  .nav .nav-row > a:hover::after,
+  .nav .nav-courses > a:hover::after {
+    right: 4px;
+    opacity: 0.8;
+  }
+  .nav .nav-row > a.active,
+  .nav .nav-courses > a.active {
+    padding-left: 16px;
+    color: var(--navy);
+  }
+  .nav .nav-row > a.active::before,
+  .nav .nav-courses > a.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 5px;
+    height: 26px;
+    border-radius: 3px;
+    background: var(--accent);
+    transform: translateY(-50%);
+  }
+  .nav .nav-row > a.active::after,
+  .nav .nav-courses > a.active::after {
+    color: var(--accent);
+    opacity: 1;
+  }
+
+  /* Bottom: quick contact. */
+  .nav-mobile-extra {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: auto;
+    padding-top: 26px;
+  }
+  .nav-mobile-contact {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .nav .nav-mobile-contact a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 10px;
+    border: 1px solid #e8e6df;
+    border-radius: 14px;
+    background: #faf9f6;
+    color: var(--navy);
+    font-size: 14px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .nav .nav-mobile-contact a::after {
+    display: none;
+  }
+  .nav .nav-mobile-contact a svg {
+    color: #b8860b;
+  }
+  .nav-mobile-hours {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 0;
+    color: #8a8a85;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  /* Social icons at the very bottom of the mobile menu. */
+  .nav-mobile-social {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding-top: 4px;
+  }
+  .nav .nav-mobile-social a {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--navy);
+    color: #fff;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease,
+      transform 0.2s ease;
+  }
+  .nav .nav-mobile-social a::after {
+    display: none;
+  }
+  .nav .nav-mobile-social a:hover,
+  .nav .nav-mobile-social a:focus-visible {
+    background: var(--accent);
+    color: var(--navy);
+    transform: translateY(-2px);
+  }
+
+  /* Dark veil over the page behind the panel. */
+  .nav-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: block;
+    background: rgba(20, 20, 20, 0.45);
+    backdrop-filter: blur(3px);
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 0.3s ease,
+      visibility 0s linear 0.3s;
+  }
+  .nav-backdrop.is-visible {
+    visibility: visible;
+    opacity: 1;
+    transition:
+      opacity 0.3s ease,
+      visibility 0s;
+  }
+}
+@media (max-width: 620px) {
+  .nav,
+  .nav.open {
+    height: calc(100dvh - 76px);
+    padding: 10px 20px 22px;
+  }
+  .nav .nav-row > a,
+  .nav .nav-courses > a {
+    padding: 15px 4px;
+    font-size: 19px;
+  }
+}
+
+@keyframes nav-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav,
+  .nav.open,
+  .menu > span,
+  .nav-backdrop {
+    transition: none !important;
+  }
+  .nav.open > .nav-row,
+  .nav.open > .nav-mobile-extra {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* While the mobile menu is open, the cookie button and banner step out of the way. */
+body.nav-menu-open .cookie-launcher,
+body.nav-menu-open .cookie-banner {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
