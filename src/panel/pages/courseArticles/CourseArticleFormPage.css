@@ -3,12 +3,6 @@
   width: 100%;
 }
 
-.panel-app .course-article-facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 12px;
-}
-
 .panel-app .course-article-section-actions {
   margin-bottom: 16px;
 }
@@ -47,9 +41,6 @@
 }
 
 @media (max-width: 640px) {
-  .panel-app .course-article-facts {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .panel-app .course-article-preview__page {
     padding: 0 0 40px;
   }
@@ -88,4 +79,420 @@
   left: 0;
   width: 100%;
   translate: none;
+}
+
+/* Tabs on top of the form: one per part (Curso y provincia, Datos clave, Secciones,
+   Publicación). Only the active part is shown. */
+.panel-app .course-article-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  gap: 6px;
+  margin: 0 0 18px;
+  padding: 6px;
+  overflow-x: auto;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(28, 34, 48, 0.06);
+  scrollbar-width: none;
+}
+.panel-app .course-article-tab {
+  position: relative;
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--panel-text-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.panel-app .course-article-tab:hover {
+  background: #faf9f6;
+  color: var(--panel-text);
+}
+.panel-app .course-article-tab__number {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #eeece6;
+  color: var(--panel-text);
+  font-size: 12px;
+  font-weight: 800;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.panel-app .course-article-tab.is-active {
+  background: var(--navy);
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(46, 46, 46, 0.2);
+}
+.panel-app .course-article-tab.is-active .course-article-tab__number {
+  background: var(--accent);
+  color: var(--navy);
+}
+.panel-app .course-article-tab:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+/* A required field in this tab is still empty after trying to save. */
+.panel-app .course-article-tab__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--panel-danger);
+  box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.18);
+}
+.panel-app .course-article-layout .form-section[hidden] {
+  display: none;
+}
+/* On narrow screens the panel has a sticky top bar: the tabs stick just under it. */
+@media (max-width: 860px) {
+  .panel-app .course-article-tabs {
+    top: var(--panel-topbar-height);
+  }
+  .panel-app .course-article-tab {
+    padding: 10px 12px;
+  }
+}
+
+/* Datos clave: a compact table, one row per fact (number, label, value, buttons). */
+.panel-app .ca-facts {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.panel-app .ca-facts__head,
+.panel-app .ca-facts__row {
+  display: grid;
+  grid-template-columns: 22px minmax(120px, 200px) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+}
+.panel-app .ca-facts__head {
+  padding: 0 0 2px;
+  color: var(--panel-text-muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.panel-app .ca-facts__index {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: #eeece6;
+  color: var(--panel-text);
+  font-size: 11px;
+  font-weight: 800;
+}
+.panel-app .ca-facts__row input,
+.panel-app .ca-facts__row textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--panel-text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.panel-app .ca-facts__row input {
+  font-weight: 700;
+}
+/* Fixed two-line value box (a third line just scrolls), so every row has the same height. */
+.panel-app .ca-facts__row textarea {
+  height: calc(2 * 1.4em + 14px);
+  min-height: 0;
+  resize: none;
+  overflow-y: auto;
+}
+.panel-app .ca-facts__row input:focus,
+.panel-app .ca-facts__row textarea:focus {
+  outline: 2px solid var(--orange);
+  outline-offset: 1px;
+}
+.panel-app .ca-facts__actions {
+  display: flex;
+  gap: 2px;
+}
+.panel-app .ca-facts__btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--panel-text-muted);
+  cursor: pointer;
+}
+.panel-app .ca-facts__btn:hover:not(:disabled) {
+  background: #f1efe9;
+  color: var(--panel-text);
+}
+.panel-app .ca-facts__btn--danger:hover:not(:disabled) {
+  background: rgba(192, 57, 43, 0.1);
+  color: var(--panel-danger);
+}
+.panel-app .ca-facts__btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+@media (max-width: 640px) {
+  .panel-app .ca-facts__head {
+    display: none;
+  }
+  .panel-app .ca-facts__row {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--panel-border);
+  }
+  .panel-app .ca-facts__row textarea {
+    grid-column: 2 / -1;
+  }
+}
+
+/* Publicación: everything in three compact rows. */
+.panel-app .ca-publish {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 14px;
+  margin-bottom: 14px;
+}
+.panel-app .ca-publish__wide {
+  grid-column: span 3;
+}
+.panel-app .ca-publish__half {
+  grid-column: span 2;
+}
+.panel-app .ca-publish .form-field {
+  gap: 4px;
+  margin-bottom: 0;
+}
+.panel-app .ca-publish .form-field label {
+  font-size: 12px;
+}
+.panel-app .ca-publish .form-field input,
+.panel-app .ca-publish .form-field select,
+.panel-app .ca-publish .form-field textarea {
+  padding: 7px 10px;
+}
+.panel-app .ca-publish .form-field textarea {
+  min-height: 0;
+  height: calc(2 * 1.4em + 16px);
+  line-height: 1.4;
+  resize: vertical;
+}
+.panel-app .ca-publish .form-field-hint {
+  font-size: 11px;
+}
+@media (max-width: 760px) {
+  .panel-app .ca-publish {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panel-app .ca-publish__wide,
+  .panel-app .ca-publish__half {
+    grid-column: auto;
+  }
+}
+
+/* Secciones: navbar with one tab per section + "Añadir sección"; one editor below. */
+.panel-app .ca-sections-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--panel-border);
+}
+.panel-app .ca-sections-nav__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 260px;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--panel-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+.panel-app .ca-sections-nav__tab:hover {
+  border-color: var(--accent);
+  background: #fffaf0;
+}
+.panel-app .ca-sections-nav__number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #eeece6;
+  font-size: 11px;
+  font-weight: 800;
+}
+.panel-app .ca-sections-nav__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel-app .ca-sections-nav__tab.is-active {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: #fff;
+}
+.panel-app .ca-sections-nav__tab.is-active .ca-sections-nav__number {
+  background: var(--accent);
+  color: var(--navy);
+}
+.panel-app .ca-sections-nav__tab:focus-visible,
+.panel-app .ca-sections-nav__add:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+.panel-app .ca-sections-nav__add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1.5px dashed var(--accent);
+  border-radius: 999px;
+  background: #fffaf0;
+  color: var(--panel-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.panel-app .ca-sections-nav__add:hover {
+  border-style: solid;
+  background: var(--accent);
+}
+.panel-app .ca-section-editor .form-repeater-header {
+  margin-bottom: 12px;
+}
+.panel-app .ca-section-editor textarea {
+  min-height: 200px;
+}
+.panel-app .ca-sections-empty {
+  margin: 8px 0 16px;
+  color: var(--panel-text-muted);
+  font-size: 14px;
+}
+
+/* Back to the course-articles list: a round dark button with a yellow arrow next to the title. */
+.panel-app .ca-title-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.panel-app .ca-title-bar h1 {
+  margin: 0;
+}
+.panel-app .ca-back {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--navy);
+  color: var(--accent);
+  box-shadow: 0 8px 18px rgba(46, 46, 46, 0.22);
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s ease,
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+/* Ring that grows out on hover. */
+.panel-app .ca-back::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.85);
+  transition:
+    opacity 0.25s ease,
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.panel-app .ca-back svg {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.panel-app .ca-back:hover,
+.panel-app .ca-back:focus-visible {
+  background: var(--accent);
+  color: var(--navy);
+  box-shadow: 0 10px 22px rgba(255, 182, 6, 0.35);
+  transform: translateY(-1px);
+  outline: none;
+}
+.panel-app .ca-back:hover::after,
+.panel-app .ca-back:focus-visible::after {
+  opacity: 1;
+  transform: scale(1);
+}
+.panel-app .ca-back:hover svg,
+.panel-app .ca-back:focus-visible svg {
+  transform: translateX(-3px);
+}
+.panel-app .ca-back:active {
+  transform: scale(0.94);
+}
+.panel-app .ca-breadcrumb {
+  display: inline-block;
+  margin-bottom: 2px;
+  color: var(--panel-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+.panel-app .ca-breadcrumb:hover {
+  color: var(--panel-text);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-app .ca-back,
+  .panel-app .ca-back::after,
+  .panel-app .ca-back svg {
+    transition: none;
+  }
 }

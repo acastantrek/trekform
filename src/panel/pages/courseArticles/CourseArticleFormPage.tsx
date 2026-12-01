@@ -5,6 +5,7 @@ import { ArticleClosing } from '../../../components/blog/ArticleClosing'
 import { CourseArticleBody } from '../../../components/blog/CourseArticleBody'
 import { CourseArticleHero } from '../../../components/blog/CourseArticleHero'
 import { FormField } from '../../components/FormField'
+import { ImageDropzone } from '../../components/ImageDropzone'
 import { SearchableSelect } from '../../components/SearchableSelect'
 import { useAuth } from '../../contexts/useAuth'
 import { useConfirm } from '../../hooks/useConfirm'
@@ -25,7 +26,6 @@ import {
   defaultSections,
   defaultTitle,
   emptyArticleData,
-  PLACEHOLDER_HELP,
   topicFromCourse,
   type ArticleSection,
   type CourseArticleData,
@@ -59,21 +59,42 @@ const emptyMeta: MetaState = {
   excerptTouched: false,
 }
 
+type TabId = 'curso' | 'datos' | 'secciones' | 'publicacion'
+
+/** Tabs of the form, in order. Each shows one Section. */
+const TABS: { id: TabId; label: string }[] = [
+  { id: 'curso', label: 'Curso y provincia' },
+  { id: 'datos', label: 'Datos clave' },
+  { id: 'secciones', label: 'Secciones' },
+  { id: 'publicacion', label: 'Publicación' },
+]
+
+/** The tab that holds each required field, to open it when saving finds the field empty. */
+const FIELD_TAB: Record<string, TabId> = {
+  'ca-course': 'curso',
+  'ca-province': 'curso',
+  'ca-title': 'publicacion',
+  'ca-slug': 'publicacion',
+}
+
+/** One part of the form, shown when its tab is active. The tab itself is the title. */
 function Section({
-  title,
-  description,
+  tab,
+  activeTab,
   children,
 }: {
-  title: string
-  description?: string
+  tab: TabId
+  activeTab: TabId
   children: ReactNode
 }) {
   return (
-    <fieldset className="form-section">
-      <legend className="form-section-header">
-        <span className="form-section-title">{title}</span>
-        {description && <span className="form-section-description">{description}</span>}
-      </legend>
+    <fieldset
+      className="form-section"
+      id={`ca-panel-${tab}`}
+      role="tabpanel"
+      aria-labelledby={`ca-tab-${tab}`}
+      hidden={tab !== activeTab}
+    >
       <div className="form-section-body">{children}</div>
     </fieldset>
   )
@@ -82,6 +103,8 @@ function Section({
 export function CourseArticleFormPage() {
   const { id } = useParams<{ id?: string }>()
   const isEditing = Boolean(id)
+  const [activeTab, setActiveTab] = useState<TabId>('curso')
+  const [activeSection, setActiveSection] = useState(0)
   const navigate = useNavigate()
   const { session } = useAuth()
   const { confirm, dialog } = useConfirm()
@@ -205,6 +228,23 @@ export function CourseArticleFormPage() {
       ;[sections[index], sections[target]] = [sections[target], sections[index]]
       return { ...prev, sections }
     })
+    // The moved section stays the one being edited.
+    setActiveSection((current) =>
+      current === index ? Math.min(Math.max(index + offset, 0), data.sections.length - 1) : current,
+    )
+  }
+
+  function addSection() {
+    updateData('sections', [...data.sections, { heading: '', body: '' }])
+    setActiveSection(data.sections.length)
+  }
+
+  function removeSection(index: number) {
+    updateData(
+      'sections',
+      data.sections.filter((_, i) => i !== index),
+    )
+    setActiveSection((current) => Math.max(0, current >= index ? current - 1 : current))
   }
 
   async function restoreTemplate() {
@@ -215,6 +255,7 @@ export function CourseArticleFormPage() {
     )
       return
     updateData('sections', defaultSections())
+    setActiveSection(0)
   }
 
   // Required fields in the order they appear on the page, keyed by their input id.
@@ -226,6 +267,10 @@ export function CourseArticleFormPage() {
   // Errors only show after a first attempt to save, and clear as each field gets filled in.
   const fieldError = (id: string) => (triedSubmit ? (missingFields[id] ?? null) : null)
 
+  // Section being edited in the Secciones tab (kept in range when sections are removed).
+  const shownSection = Math.min(activeSection, Math.max(data.sections.length - 1, 0))
+  const currentSection = data.sections[shownSection]
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
@@ -233,9 +278,13 @@ export function CourseArticleFormPage() {
     setTriedSubmit(true)
     const [firstMissing] = Object.keys(missingFields)
     if (firstMissing) {
-      const field = document.getElementById(firstMissing)
-      field?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      field?.focus({ preventScroll: true })
+      setActiveTab(FIELD_TAB[firstMissing] ?? 'curso')
+      // Wait for the tab to show before scrolling to the field.
+      window.setTimeout(() => {
+        const field = document.getElementById(firstMissing)
+        field?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        field?.focus({ preventScroll: true })
+      }, 0)
       return
     }
     const publishedAt =
@@ -282,11 +331,21 @@ export function CourseArticleFormPage() {
   return (
     <div className="course-article-editor">
       <div className="page-header">
-        <div>
-          <Link to="/panel/articulos-cursos" className="btn btn-ghost btn-sm">
-            <ArrowLeft size={14} /> Artículos de cursos
+        <div className="ca-title-bar">
+          <Link
+            to="/panel/articulos-cursos"
+            className="ca-back"
+            aria-label="Volver a la lista de artículos de cursos"
+            title="Volver a artículos de cursos"
+          >
+            <ArrowLeft size={20} strokeWidth={2.4} />
           </Link>
-          <h1>{isEditing ? 'Editar artículo de curso' : 'Nuevo artículo de curso'}</h1>
+          <div>
+            <Link to="/panel/articulos-cursos" className="ca-breadcrumb">
+              Artículos de cursos
+            </Link>
+            <h1>{isEditing ? 'Editar artículo de curso' : 'Nuevo artículo de curso'}</h1>
+          </div>
         </div>
       </div>
 
@@ -295,10 +354,33 @@ export function CourseArticleFormPage() {
 
       <div className="course-article-layout">
         <form className="form form-wide form-sectioned" onSubmit={handleSubmit} noValidate>
-          <Section
-            title="Curso y provincia"
-            description="Rellenan el título, los botones y los textos."
-          >
+          <div className="course-article-tabs" role="tablist" aria-label="Partes del artículo">
+            {TABS.map(({ id: tabId, label }, index) => {
+              const hasError =
+                triedSubmit &&
+                Object.keys(missingFields).some((field) => FIELD_TAB[field] === tabId)
+              return (
+                <button
+                  key={tabId}
+                  id={`ca-tab-${tabId}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tabId}
+                  aria-controls={`ca-panel-${tabId}`}
+                  className={`course-article-tab${activeTab === tabId ? ' is-active' : ''}${hasError ? ' has-error' : ''}`}
+                  onClick={() => setActiveTab(tabId)}
+                >
+                  <span className="course-article-tab__number">{index + 1}</span>
+                  {label}
+                  {hasError && (
+                    <span className="course-article-tab__dot" aria-label="Faltan datos" />
+                  )}
+                </button>
+              )
+            })}
+          </div>
+
+          <Section tab="curso" activeTab={activeTab}>
             <div className="form-grid">
               <FormField label="Curso" htmlFor="ca-course" error={fieldError('ca-course')}>
                 <SearchableSelect
@@ -319,7 +401,6 @@ export function CourseArticleFormPage() {
                 label="Provincia ({provincia})"
                 htmlFor="ca-province"
                 error={fieldError('ca-province')}
-                hint="Elígela de la lista o escribe otra. El teléfono de inscripción será el de esta provincia si tiene línea propia."
               >
                 <SearchableSelect
                   id="ca-province"
@@ -336,11 +417,7 @@ export function CourseArticleFormPage() {
               </FormField>
             </div>
             <div className="form-grid">
-              <FormField
-                label="Tema ({tema})"
-                htmlFor="ca-topic"
-                hint="Cómo se nombra el curso dentro de las frases."
-              >
+              <FormField label="Tema ({tema})" htmlFor="ca-topic">
                 <input
                   id="ca-topic"
                   value={data.topic}
@@ -348,11 +425,7 @@ export function CourseArticleFormPage() {
                   onChange={(event) => updateData('topic', event.target.value)}
                 />
               </FormField>
-              <FormField
-                label="Municipios cercanos ({municipios})"
-                htmlFor="ca-towns"
-                hint="Separados por comas."
-              >
+              <FormField label="Municipios cercanos ({municipios})" htmlFor="ca-towns">
                 <input
                   id="ca-towns"
                   value={data.towns}
@@ -361,11 +434,7 @@ export function CourseArticleFormPage() {
                 />
               </FormField>
             </div>
-            <FormField
-              label="Vídeo de YouTube ({video})"
-              htmlFor="ca-video"
-              hint="Se rellena con el vídeo de la ficha del curso, si tiene. Sin vídeo, la sección del vídeo no se publica."
-            >
+            <FormField label="Vídeo de YouTube ({video})" htmlFor="ca-video">
               <input
                 id="ca-video"
                 type="url"
@@ -376,71 +445,71 @@ export function CourseArticleFormPage() {
             </FormField>
           </Section>
 
-          <Section
-            title="Datos clave"
-            description="Las tarjetas bajo el título. Puedes añadir, quitar y ordenar datos; el icono se elige según la etiqueta. Los que no tengan valor no se muestran."
-          >
-            <div className="course-article-facts">
+          <Section tab="datos" activeTab={activeTab}>
+            {/* One compact row per fact: label, value and the order/delete buttons. */}
+            <div className="ca-facts" role="list">
+              <div className="ca-facts__head" aria-hidden="true">
+                <span />
+                <span>Etiqueta</span>
+                <span>Valor</span>
+                <span />
+              </div>
               {data.facts.map((fact, index) => (
-                <div className="form-repeater-item" key={index}>
-                  <div className="form-repeater-header">
-                    <strong>Dato {index + 1}</strong>
-                    <div className="row-actions">
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => moveFact(index, -1)}
-                        disabled={index === 0}
-                        aria-label="Mover dato antes"
-                      >
-                        <ArrowUp size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => moveFact(index, 1)}
-                        disabled={index === data.facts.length - 1}
-                        aria-label="Mover dato después"
-                      >
-                        <ArrowDown size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-danger btn-sm"
-                        onClick={() =>
-                          updateData(
-                            'facts',
-                            data.facts.filter((_, i) => i !== index),
-                          )
-                        }
-                        aria-label="Eliminar dato"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  </div>
-                  <FormField label="Etiqueta" htmlFor={`ca-fact-label-${index}`}>
-                    <input
-                      id={`ca-fact-label-${index}`}
-                      value={fact.label}
-                      onChange={(event) => updateFact(index, 'label', event.target.value)}
-                    />
-                  </FormField>
-                  <FormField
-                    label="Valor"
-                    htmlFor={`ca-fact-value-${index}`}
-                    hint="La primera línea se destaca; las siguientes salen debajo, más pequeñas. Admite {provincia}, {tema} y {municipios}."
-                  >
-                    <textarea
-                      id={`ca-fact-value-${index}`}
-                      rows={2}
-                      value={fact.value}
-                      placeholder={
-                        fact.label === 'Tipo' ? 'Frontal, transpaleta, retráctil y apilador' : ''
+                <div className="ca-facts__row" role="listitem" key={index}>
+                  <span className="ca-facts__index">{index + 1}</span>
+                  <input
+                    id={`ca-fact-label-${index}`}
+                    aria-label={`Etiqueta del dato ${index + 1}`}
+                    value={fact.label}
+                    placeholder="Etiqueta"
+                    onChange={(event) => updateFact(index, 'label', event.target.value)}
+                  />
+                  <textarea
+                    id={`ca-fact-value-${index}`}
+                    aria-label={`Valor del dato ${index + 1}`}
+                    rows={2}
+                    value={fact.value}
+                    placeholder={
+                      fact.label === 'Tipo' ? 'Frontal, transpaleta, retráctil y apilador' : 'Valor'
+                    }
+                    onChange={(event) => updateFact(index, 'value', event.target.value)}
+                  />
+                  <div className="ca-facts__actions">
+                    <button
+                      type="button"
+                      className="ca-facts__btn"
+                      onClick={() => moveFact(index, -1)}
+                      disabled={index === 0}
+                      aria-label="Mover dato antes"
+                      title="Subir"
+                    >
+                      <ArrowUp size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className="ca-facts__btn"
+                      onClick={() => moveFact(index, 1)}
+                      disabled={index === data.facts.length - 1}
+                      aria-label="Mover dato después"
+                      title="Bajar"
+                    >
+                      <ArrowDown size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className="ca-facts__btn ca-facts__btn--danger"
+                      onClick={() =>
+                        updateData(
+                          'facts',
+                          data.facts.filter((_, i) => i !== index),
+                        )
                       }
-                      onChange={(event) => updateFact(index, 'value', event.target.value)}
-                    />
-                  </FormField>
+                      aria-label="Eliminar dato"
+                      title="Eliminar"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -455,158 +524,115 @@ export function CourseArticleFormPage() {
             </div>
           </Section>
 
-          <Section title="Secciones del artículo" description={PLACEHOLDER_HELP}>
-            {data.sections.map((section, index) => (
-              <div className="form-repeater-item" key={index}>
+          <Section tab="secciones" activeTab={activeTab}>
+            {/* Section navbar: one tab per section, plus "Añadir sección". Only the selected
+                section's editor shows below. */}
+            <div className="ca-sections-nav" role="tablist" aria-label="Secciones del artículo">
+              {data.sections.map((section, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  role="tab"
+                  aria-selected={index === shownSection}
+                  className={`ca-sections-nav__tab${index === shownSection ? ' is-active' : ''}`}
+                  title={section.heading || `Sección ${index + 1}`}
+                  onClick={() => setActiveSection(index)}
+                >
+                  <span className="ca-sections-nav__number">{index + 1}</span>
+                  <span className="ca-sections-nav__label">
+                    {section.heading.trim() || `Sección ${index + 1}`}
+                  </span>
+                </button>
+              ))}
+              <button type="button" className="ca-sections-nav__add" onClick={addSection}>
+                <Plus size={14} /> Añadir sección
+              </button>
+            </div>
+
+            {currentSection ? (
+              <div className="ca-section-editor" role="tabpanel">
                 <div className="form-repeater-header">
-                  <strong>Sección {index + 1}</strong>
+                  <strong>Sección {shownSection + 1}</strong>
                   <div className="row-actions">
                     <button
                       type="button"
                       className="btn btn-ghost btn-sm"
-                      onClick={() => moveSection(index, -1)}
-                      disabled={index === 0}
-                      aria-label="Subir sección"
+                      onClick={() => moveSection(shownSection, -1)}
+                      disabled={shownSection === 0}
+                      aria-label="Mover sección antes"
+                      title="Mover antes"
                     >
                       <ArrowUp size={14} />
                     </button>
                     <button
                       type="button"
                       className="btn btn-ghost btn-sm"
-                      onClick={() => moveSection(index, 1)}
-                      disabled={index === data.sections.length - 1}
-                      aria-label="Bajar sección"
+                      onClick={() => moveSection(shownSection, 1)}
+                      disabled={shownSection === data.sections.length - 1}
+                      aria-label="Mover sección después"
+                      title="Mover después"
                     >
                       <ArrowDown size={14} />
                     </button>
                     <button
                       type="button"
                       className="btn btn-danger btn-sm"
-                      onClick={() =>
-                        updateData(
-                          'sections',
-                          data.sections.filter((_, i) => i !== index),
-                        )
-                      }
+                      onClick={() => removeSection(shownSection)}
                       aria-label="Eliminar sección"
+                      title="Eliminar sección"
                     >
                       <Trash2 size={14} />
                     </button>
                   </div>
                 </div>
-                <FormField label="Subtítulo (opcional)" htmlFor={`ca-sec-heading-${index}`}>
+                <FormField label="Subtítulo (opcional)" htmlFor={`ca-sec-heading-${shownSection}`}>
                   <input
-                    id={`ca-sec-heading-${index}`}
-                    value={section.heading}
-                    onChange={(event) => updateSection(index, 'heading', event.target.value)}
+                    id={`ca-sec-heading-${shownSection}`}
+                    value={currentSection.heading}
+                    onChange={(event) => updateSection(shownSection, 'heading', event.target.value)}
                   />
                 </FormField>
-                <FormField label="Texto (Markdown)" htmlFor={`ca-sec-body-${index}`}>
+                <FormField label="Texto (Markdown)" htmlFor={`ca-sec-body-${shownSection}`}>
                   <textarea
-                    id={`ca-sec-body-${index}`}
-                    rows={4}
-                    value={section.body}
-                    onChange={(event) => updateSection(index, 'body', event.target.value)}
+                    id={`ca-sec-body-${shownSection}`}
+                    rows={10}
+                    value={currentSection.body}
+                    onChange={(event) => updateSection(shownSection, 'body', event.target.value)}
                   />
                 </FormField>
               </div>
-            ))}
+            ) : (
+              <p className="ca-sections-empty">
+                No hay secciones. Pulsa <strong>Añadir sección</strong> o restaura la plantilla.
+              </p>
+            )}
+
             <div className="form-actions course-article-section-actions">
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() =>
-                  updateData('sections', [...data.sections, { heading: '', body: '' }])
-                }
-              >
-                <Plus size={14} /> Añadir sección
-              </button>
               <button type="button" className="btn btn-ghost btn-sm" onClick={restoreTemplate}>
                 <RotateCcw size={14} /> Restaurar plantilla
               </button>
             </div>
           </Section>
 
-          <Section
-            title="Publicación"
-            description="Título, slug y resumen se generan solos hasta que los edites."
-          >
-            <FormField label="Título" htmlFor="ca-title" error={fieldError('ca-title')}>
-              <input
-                id="ca-title"
-                aria-invalid={Boolean(fieldError('ca-title'))}
-                value={title}
-                onChange={(event) =>
-                  setMeta((prev) => ({ ...prev, title: event.target.value, titleTouched: true }))
-                }
-              />
-            </FormField>
-            <div className="form-grid">
-              <FormField
-                label="Slug"
-                htmlFor="ca-slug"
-                hint={`/blog/${slug || '…'}`}
-                error={fieldError('ca-slug')}
-              >
-                <input
-                  id="ca-slug"
-                  aria-invalid={Boolean(fieldError('ca-slug'))}
-                  value={slug}
-                  onChange={(event) =>
-                    setMeta((prev) => ({ ...prev, slug: event.target.value, slugTouched: true }))
-                  }
-                />
-              </FormField>
-              <FormField label="Categoría del blog" htmlFor="ca-category">
-                <select
-                  id="ca-category"
-                  value={meta.categoryId ?? ''}
-                  onChange={(event) =>
-                    setMeta((prev) => ({ ...prev, categoryId: event.target.value || null }))
-                  }
-                >
-                  <option value="">Sin categoría</option>
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
-              </FormField>
-            </div>
-            <FormField
-              label="Resumen"
-              htmlFor="ca-excerpt"
-              hint="Se muestra en el listado del blog (no dentro del artículo)."
-            >
-              <textarea
-                id="ca-excerpt"
-                rows={2}
-                value={excerpt}
-                onChange={(event) =>
-                  setMeta((prev) => ({
-                    ...prev,
-                    excerpt: event.target.value,
-                    excerptTouched: true,
-                  }))
-                }
-              />
-            </FormField>
-            <div className="form-grid">
-              <FormField
-                label="Imagen destacada (URL)"
-                htmlFor="ca-image"
-                hint="Por defecto, la imagen del curso."
-              >
-                <input
-                  id="ca-image"
-                  type="url"
-                  value={meta.imageUrl}
-                  onChange={(event) =>
-                    setMeta((prev) => ({ ...prev, imageUrl: event.target.value }))
-                  }
-                />
-              </FormField>
+          <Section tab="publicacion" activeTab={activeTab}>
+            {/* Compact 4-column grid: Título + Estado / Slug + Categoría / Resumen + Imagen. */}
+            <div className="ca-publish">
+              <div className="ca-publish__wide">
+                <FormField label="Título" htmlFor="ca-title" error={fieldError('ca-title')}>
+                  <input
+                    id="ca-title"
+                    aria-invalid={Boolean(fieldError('ca-title'))}
+                    value={title}
+                    onChange={(event) =>
+                      setMeta((prev) => ({
+                        ...prev,
+                        title: event.target.value,
+                        titleTouched: true,
+                      }))
+                    }
+                  />
+                </FormField>
+              </div>
               <FormField label="Estado" htmlFor="ca-status">
                 <select
                   id="ca-status"
@@ -620,6 +646,67 @@ export function CourseArticleFormPage() {
                   <option value="archived">Archivado</option>
                 </select>
               </FormField>
+              <div className="ca-publish__half">
+                <FormField
+                  label="Slug"
+                  htmlFor="ca-slug"
+                  hint={`/blog/${slug || '…'}`}
+                  error={fieldError('ca-slug')}
+                >
+                  <input
+                    id="ca-slug"
+                    aria-invalid={Boolean(fieldError('ca-slug'))}
+                    value={slug}
+                    onChange={(event) =>
+                      setMeta((prev) => ({ ...prev, slug: event.target.value, slugTouched: true }))
+                    }
+                  />
+                </FormField>
+              </div>
+              <div className="ca-publish__half">
+                <FormField label="Categoría del blog" htmlFor="ca-category">
+                  <select
+                    id="ca-category"
+                    value={meta.categoryId ?? ''}
+                    onChange={(event) =>
+                      setMeta((prev) => ({ ...prev, categoryId: event.target.value || null }))
+                    }
+                  >
+                    <option value="">Sin categoría</option>
+                    {categories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+              </div>
+              <div className="ca-publish__half">
+                <FormField label="Resumen" htmlFor="ca-excerpt">
+                  <textarea
+                    id="ca-excerpt"
+                    rows={2}
+                    value={excerpt}
+                    onChange={(event) =>
+                      setMeta((prev) => ({
+                        ...prev,
+                        excerpt: event.target.value,
+                        excerptTouched: true,
+                      }))
+                    }
+                  />
+                </FormField>
+              </div>
+              <div className="ca-publish__half">
+                <FormField label="Imagen destacada" htmlFor="ca-image">
+                  <ImageDropzone
+                    id="ca-image"
+                    folder="blog"
+                    value={meta.imageUrl}
+                    onChange={(url) => setMeta((prev) => ({ ...prev, imageUrl: url }))}
+                  />
+                </FormField>
+              </div>
             </div>
           </Section>
 

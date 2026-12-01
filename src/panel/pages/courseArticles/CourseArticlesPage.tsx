@@ -105,29 +105,35 @@ export function CourseArticlesPage() {
               header: 'Acciones',
               className: 'col-actions',
               render: (row) => (
-                <div className="row-actions">
+                <div className="row-actions row-actions--inline">
                   <Link
                     to={`/panel/articulos-cursos/${row.id}`}
-                    className="btn btn-secondary btn-sm"
+                    className="btn btn-secondary btn-sm row-icon-btn"
+                    aria-label={`Editar "${row.title}"`}
+                    title="Editar"
                   >
-                    <Pencil size={14} /> Editar
+                    <Pencil size={15} />
                   </Link>
                   {row.status === 'published' && (
                     <a
                       href={`/blog/${row.slug}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="btn btn-ghost btn-sm"
+                      className="btn btn-ghost btn-sm row-icon-btn"
+                      aria-label={`Ver "${row.title}" en el blog`}
+                      title="Ver en el blog"
                     >
-                      <ExternalLink size={14} /> Ver
+                      <ExternalLink size={15} />
                     </a>
                   )}
                   <button
                     type="button"
-                    className="btn btn-danger btn-sm"
+                    className="btn btn-danger btn-sm row-icon-btn"
                     onClick={() => handleDelete(row)}
+                    aria-label={`Eliminar "${row.title}"`}
+                    title="Eliminar"
                   >
-                    <Trash2 size={14} /> Eliminar
+                    <Trash2 size={15} />
                   </button>
                 </div>
               ),
