@@ -9,7 +9,6 @@ import {
   SlidersHorizontal,
   Star,
 } from 'lucide-react'
-import type { CSSProperties } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CategoryChips } from '../components/courses/CategoryChips'
@@ -390,11 +389,7 @@ export function CoursesPage() {
                   const imageSrc =
                     course.image || fallbackImages[absoluteIndex % fallbackImages.length]
                   return (
-                    <article
-                      className="catalog-card"
-                      key={course.id}
-                      style={{ '--card-index': index } as CSSProperties}
-                    >
+                    <article className="catalog-card" key={course.id}>
                       <div className="catalog-image">
                         <img src={imageSrc} alt={course.title} />
                         <span>{course.category}</span>

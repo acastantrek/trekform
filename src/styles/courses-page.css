@@ -134,53 +134,6 @@
   box-shadow:
     0 1px 2px rgba(46, 46, 46, 0.04),
     0 8px 24px rgba(46, 46, 46, 0.06);
-  transition:
-    transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
-    border-color 0.3s ease;
-  animation: catalog-card-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  animation-delay: calc(var(--card-index, 0) * 55ms);
-}
-/* Gradient ring that lights up around the card on hover. */
-.catalog-card::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: -1px;
-  padding: 1.5px;
-  border-radius: calc(var(--card-radius) + 1px);
-  background: linear-gradient(140deg, var(--accent) 0%, var(--accent-soft) 40%, transparent 70%);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  opacity: 0;
-  transition: opacity 0.4s ease;
-  pointer-events: none;
-}
-.catalog-card:hover,
-.catalog-card:focus-within {
-  border-color: transparent;
-  transform: translateY(-8px);
-  box-shadow:
-    0 2px 4px rgba(46, 46, 46, 0.04),
-    0 26px 50px rgba(46, 46, 46, 0.14),
-    0 22px 44px -12px rgba(255, 182, 6, 0.45);
-}
-.catalog-card:hover::before,
-.catalog-card:focus-within::before {
-  opacity: 1;
-}
-@keyframes catalog-card-in {
-  from {
-    opacity: 0;
-    transform: translateY(26px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 .catalog-image {
@@ -202,42 +155,12 @@
     linear-gradient(0deg, rgba(10, 10, 10, 0.78) 0%, rgba(10, 10, 10, 0.18) 46%, transparent 64%);
   pointer-events: none;
 }
-/* Light sweep across the photo on hover. */
-.catalog-image::after {
-  content: '';
-  position: absolute;
-  z-index: 2;
-  top: 0;
-  bottom: 0;
-  left: -75%;
-  width: 50%;
-  background: linear-gradient(
-    100deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.28) 50%,
-    transparent 100%
-  );
-  transform: skewX(-18deg);
-  pointer-events: none;
-}
-.catalog-card:hover .catalog-image::after {
-  left: 130%;
-  transition: left 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
 .catalog-image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
   filter: saturate(1.02) contrast(1.03);
-  transform: scale(1.01);
-  transition:
-    transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
-    filter 0.6s ease;
-}
-.catalog-card:hover .catalog-image img {
-  transform: scale(1.09);
-  filter: saturate(1.12) contrast(1.06);
 }
 .catalog-image span,
 .catalog-image b,
@@ -292,18 +215,6 @@
   height: 6px;
   border-radius: 50%;
   background: var(--navy);
-  animation: catalog-pulse 1.8s ease-in-out infinite;
-}
-@keyframes catalog-pulse {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.35;
-    transform: scale(0.7);
-  }
 }
 
 .catalog-card-body {
@@ -342,7 +253,6 @@
 .catalog-card-body h2 a {
   color: inherit;
   text-decoration: none;
-  transition: color 0.2s ease;
 }
 .catalog-card-body h2 a:hover {
   color: #b5790c;
@@ -366,7 +276,6 @@
   font-weight: 800;
   letter-spacing: 0.02em;
   text-decoration: none;
-  transition: color 0.2s ease;
 }
 .catalog-card-details svg {
   width: 17px;
@@ -375,16 +284,11 @@
   border-radius: 50%;
   background: rgba(255, 182, 6, 0.18);
   color: #b5790c;
-  transition:
-    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
-    background-color 0.2s ease,
-    color 0.2s ease;
 }
 .catalog-card-details:hover {
   color: #b5790c;
 }
 .catalog-card-details:hover svg {
-  transform: translate(2px, -2px);
   background: var(--accent);
   color: var(--navy);
 }
@@ -427,12 +331,9 @@
   padding-top: 12px;
   border-top: 1px dashed rgba(46, 46, 46, 0.12);
 }
-/* Dark pill that fills with the brand yellow from the left on hover. */
+/* Brand-orange pill; hover just deepens the orange slightly. */
 .catalog-card-actions a,
 .catalog-card-actions button {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
   height: 42px;
   border: 0;
   border-radius: var(--radius-button);
@@ -440,51 +341,21 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: var(--navy);
-  color: #fff;
+  background: var(--orange);
+  color: var(--navy);
   font-size: 12.5px;
   font-weight: 900;
   letter-spacing: 0.02em;
-  box-shadow: 0 8px 18px rgba(46, 46, 46, 0.18);
-  transition:
-    color 0.35s ease,
-    box-shadow 0.35s ease;
-}
-.catalog-card-actions a::before,
-.catalog-card-actions button::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: linear-gradient(135deg, #ffd56a, var(--accent));
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-shadow: 0 8px 18px rgba(255, 182, 6, 0.28);
+  transition: background-color 0.2s ease;
 }
 .catalog-card-actions svg {
   width: 16px;
   height: 16px;
-  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.catalog-card:hover .catalog-card-actions a,
-.catalog-card:hover .catalog-card-actions button {
-  box-shadow: 0 10px 22px rgba(255, 182, 6, 0.32);
 }
 .catalog-card-actions a:hover,
-.catalog-card-actions button:hover,
-.catalog-card-actions a:focus-visible,
-.catalog-card-actions button:focus-visible {
-  color: var(--navy);
-}
-.catalog-card-actions a:hover::before,
-.catalog-card-actions button:hover::before,
-.catalog-card-actions a:focus-visible::before,
-.catalog-card-actions button:focus-visible::before {
-  transform: scaleX(1);
-}
-.catalog-card-actions a:hover svg,
-.catalog-card-actions button:hover svg {
-  transform: translateX(4px);
+.catalog-card-actions button:hover {
+  background-color: #eba600;
 }
 .catalog-card-actions a:focus-visible,
 .catalog-card-actions button:focus-visible {
@@ -492,23 +363,10 @@
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .catalog-card,
-  .catalog-card::before,
-  .catalog-image img,
-  .catalog-image::after,
-  .catalog-image em::before,
-  .catalog-card-actions a::before,
-  .catalog-card-actions button::before {
-    animation: none;
+  .catalog-card-body h2::before,
+  .catalog-card-actions a,
+  .catalog-card-actions button {
     transition: none;
-  }
-  .catalog-card:hover,
-  .catalog-card:focus-within,
-  .catalog-card:hover .catalog-image img {
-    transform: none;
-  }
-  .catalog-card:hover .catalog-image::after {
-    left: -75%;
   }
 }
 .catalog-empty {
