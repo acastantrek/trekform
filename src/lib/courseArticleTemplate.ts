@@ -52,7 +52,10 @@ export function topicFromCourse(course: Pick<Course, 'title' | 'shortTitle'>) {
   return topic.charAt(0).toLowerCase() + topic.slice(1)
 }
 
-export function defaultFacts(course?: Course | null): ArticleFact[] {
+/** Label of the key fact that holds the province. */
+export const LOCATION_FACT = 'Ubicación'
+
+export function defaultFacts(course?: Course | null, province = ''): ArticleFact[] {
   const duration =
     course?.durationLabel || (course?.durationHours ? `${course.durationHours} horas` : '')
   return [
@@ -63,11 +66,12 @@ export function defaultFacts(course?: Course | null): ArticleFact[] {
       label: 'Titulación',
       value: course?.accreditationTitle || 'Diploma acreditativo',
     },
-    // Follows the article's province automatically.
-    { label: 'Ubicación', value: '{provincia}' },
+    // The chosen province as plain text; the form keeps it in sync while it is left untouched.
+    { label: LOCATION_FACT, value: province },
   ]
 }
 
+/** Example sections, loaded on demand with "Cargar plantilla" in the editor. */
 export function defaultSections(): ArticleSection[] {
   return [
     {
@@ -127,7 +131,8 @@ export function emptyArticleData(): CourseArticleData {
     towns: '',
     videoUrl: '',
     facts: defaultFacts(),
-    sections: defaultSections(),
+    // New articles start with no sections: the editor adds them (or loads the template).
+    sections: [],
   }
 }
 

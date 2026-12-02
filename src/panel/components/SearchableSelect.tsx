@@ -1,4 +1,13 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from 'react'
 import { ChevronDown, Plus, Search, X } from 'lucide-react'
 
 export interface SearchableOption {
@@ -18,6 +27,11 @@ interface SearchableSelectProps {
   invalid?: boolean
   /** Also accept whatever the user types, not just one of the options. */
   allowCustom?: boolean
+  /**
+   * Open the list as big as the window allows, floating over the rest of the page: it opens
+   * downwards or upwards (wherever there is more room) and is at least 480px wide.
+   */
+  fillViewport?: boolean
 }
 
 type ListOption = SearchableOption & { custom?: boolean }
@@ -41,6 +55,7 @@ export function SearchableSelect({
   emptyText = 'Sin resultados',
   invalid = false,
   allowCustom = false,
+  fillViewport = false,
 }: SearchableSelectProps) {
   const listId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -49,6 +64,7 @@ export function SearchableSelect({
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
+  const [listStyle, setListStyle] = useState<CSSProperties | undefined>()
 
   const matchedOption = options.find((option) => option.value === value) ?? null
   // A free-text value (allowCustom) shows as itself.
@@ -80,6 +96,40 @@ export function SearchableSelect({
     document.addEventListener('pointerdown', handlePointer)
     return () => document.removeEventListener('pointerdown', handlePointer)
   }, [open])
+
+  // fillViewport: pin the list to the window (position: fixed) and give it all the room on the
+  // roomier side of the field; re-measure on scroll/resize so it stays attached.
+  useLayoutEffect(() => {
+    if (!open || !fillViewport) return
+    function fit() {
+      const root = rootRef.current
+      if (!root) return
+      const margin = 12
+      const rect = root.getBoundingClientRect()
+      const below = window.innerHeight - rect.bottom - margin
+      const above = rect.top - margin
+      const width = Math.min(Math.max(rect.width, 480), window.innerWidth - rect.left - margin)
+      const placement: CSSProperties =
+        below >= above
+          ? { top: rect.bottom + 4, maxHeight: below - 4 }
+          : { top: 'auto', bottom: window.innerHeight - rect.top + 4, maxHeight: above - 4 }
+      setListStyle({
+        position: 'fixed',
+        zIndex: 1100,
+        left: rect.left,
+        right: 'auto',
+        width,
+        ...placement,
+      })
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    window.addEventListener('scroll', fit, true)
+    return () => {
+      window.removeEventListener('resize', fit)
+      window.removeEventListener('scroll', fit, true)
+    }
+  }, [open, fillViewport])
 
   // Keep the highlighted option in view while moving with the arrows.
   useEffect(() => {
@@ -175,7 +225,13 @@ export function SearchableSelect({
         <ChevronDown className="searchable-select__chevron" size={16} aria-hidden="true" />
       )}
       {open && (
-        <ul ref={listRef} id={listId} role="listbox" className="searchable-select__list">
+        <ul
+          ref={listRef}
+          id={listId}
+          role="listbox"
+          className="searchable-select__list"
+          style={fillViewport ? listStyle : undefined}
+        >
           {filtered.length === 0 ? (
             <li className="searchable-select__empty">{emptyText}</li>
           ) : (

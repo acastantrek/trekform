@@ -34,16 +34,10 @@
   text-transform: uppercase;
 }
 
+/* The inner .blog-article-body sets the width and side padding, as on the public page. */
 .panel-app .course-article-preview__page {
   max-width: 1248px;
   margin: 0 auto;
-  padding: 0 24px 60px;
-}
-
-@media (max-width: 640px) {
-  .panel-app .course-article-preview__page {
-    padding: 0 0 40px;
-  }
 }
 
 /* A required field left empty after trying to save. */
@@ -88,7 +82,7 @@
   top: 0;
   z-index: 6;
   display: flex;
-  gap: 6px;
+  gap: 8px;
   margin: 0 0 18px;
   padding: 6px;
   overflow-x: auto;
@@ -100,15 +94,17 @@
 }
 .panel-app .course-article-tab {
   position: relative;
-  flex: 1 0 auto;
+  /* Equal widths, so no tab resizes when another becomes active. */
+  flex: 1 1 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   padding: 11px 18px;
-  border: 0;
+  /* Each tab is its own box so the four read clearly apart. */
+  border: 1px solid var(--panel-border);
   border-radius: 8px;
-  background: transparent;
+  background: #f6f5f1;
   color: var(--panel-text-muted);
   font: inherit;
   font-size: 14px;
@@ -120,31 +116,15 @@
     color 0.2s ease;
 }
 .panel-app .course-article-tab:hover {
-  background: #faf9f6;
-  color: var(--panel-text);
-}
-.panel-app .course-article-tab__number {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
+  border-color: #d9d6cc;
   background: #eeece6;
   color: var(--panel-text);
-  font-size: 12px;
-  font-weight: 800;
-  transition:
-    background-color 0.2s ease,
-    color 0.2s ease;
 }
 .panel-app .course-article-tab.is-active {
-  background: var(--navy);
-  color: #fff;
-  box-shadow: 0 6px 14px rgba(46, 46, 46, 0.2);
-}
-.panel-app .course-article-tab.is-active .course-article-tab__number {
+  border-color: var(--accent);
   background: var(--accent);
   color: var(--navy);
+  box-shadow: 0 6px 14px rgba(255, 182, 6, 0.3);
 }
 .panel-app .course-article-tab:focus-visible {
   outline: 2px solid var(--orange);
@@ -274,7 +254,7 @@
   }
 }
 
-/* Publicación: everything in three compact rows. */
+/* Publicación: everything in three compact rows (the status lives in the header buttons). */
 .panel-app .ca-publish {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -282,7 +262,7 @@
   margin-bottom: 14px;
 }
 .panel-app .ca-publish__wide {
-  grid-column: span 3;
+  grid-column: 1 / -1;
 }
 .panel-app .ca-publish__half {
   grid-column: span 2;
@@ -321,11 +301,26 @@
 /* Secciones: navbar with one tab per section + "Añadir sección"; one editor below. */
 .panel-app .ca-sections-nav {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 12px;
   margin-bottom: 14px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--panel-border);
+}
+.panel-app .ca-sections-nav__tabs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* "Cargar plantilla" + "Añadir sección": right of the tabs, on the first line, whatever the
+   number of sections. */
+.panel-app .ca-sections-nav__actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .panel-app .ca-sections-nav__tab {
   display: inline-flex;
@@ -494,5 +489,136 @@
   .panel-app .ca-back::after,
   .panel-app .ca-back svg {
     transition: none;
+  }
+}
+
+/* "Vista previa" + "Publicar" at the top right of the page header. */
+.panel-app .ca-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: center;
+}
+/* "Publicar": green, the go-live action. */
+.panel-app .ca-publish-btn {
+  background: #1f9d55;
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(31, 157, 85, 0.28);
+}
+.panel-app .ca-publish-btn:hover:not(:disabled) {
+  background: #17844a;
+  opacity: 1;
+}
+
+/* "Publicado ▾": soft green status button with a small menu (Ver en la web / Pasar a borrador). */
+.panel-app .ca-status-menu {
+  position: relative;
+}
+.panel-app .ca-published-btn {
+  border: 1px solid #bfe5cf;
+  background: #e8f6ee;
+  color: #17844a;
+}
+.panel-app .ca-published-btn:hover:not(:disabled),
+.panel-app .ca-published-btn[aria-expanded='true'] {
+  border-color: #8fd0ab;
+  background: #d9f0e3;
+}
+.panel-app .ca-published-btn__chevron {
+  margin-left: 2px;
+  transition: transform 0.2s ease;
+}
+.panel-app .ca-published-btn[aria-expanded='true'] .ca-published-btn__chevron {
+  transform: rotate(180deg);
+}
+.panel-app .ca-status-menu__list {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 200px;
+  padding: 6px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 14px 32px rgba(28, 34, 48, 0.16);
+}
+.panel-app .ca-status-menu__list a,
+.panel-app .ca-status-menu__list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--panel-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.panel-app .ca-status-menu__list a:hover,
+.panel-app .ca-status-menu__list button:hover {
+  background: #f4f3ef;
+}
+
+/* Always keep the scrollbar's room, so switching tabs never shifts the layout sideways when a
+   tab is taller than the window. */
+html:has(.course-article-editor) {
+  scrollbar-gutter: stable;
+}
+
+/* Save confirmation: a floating toast at the top centre, over everything, gone after 3 s. */
+.panel-app .ca-toast {
+  position: fixed;
+  z-index: 2000;
+  top: 20px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px 12px 12px;
+  border-radius: 999px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 16px 40px rgba(20, 20, 20, 0.28);
+  pointer-events: none;
+  animation: ca-toast 3s ease forwards;
+}
+.panel-app .ca-toast__icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #1f9d55;
+  color: #fff;
+}
+/* Drops in, stays, then fades up and out right as it is removed. */
+@keyframes ca-toast {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -16px);
+  }
+  8%,
+  88% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-app .ca-toast {
+    animation: none;
+    transform: translateX(-50%);
   }
 }

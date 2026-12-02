@@ -10,11 +10,15 @@ import {
   type CourseArticle,
 } from '../../services/courseArticles'
 
+/** '' shows every article. */
+type StatusFilter = '' | 'published' | 'draft'
+
 export function CourseArticlesPage() {
   const [articles, setArticles] = useState<CourseArticle[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('')
   const { confirm, dialog } = useConfirm()
 
   async function reload() {
@@ -52,13 +56,19 @@ export function CourseArticlesPage() {
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase()
-    if (!term) return articles
-    return articles.filter((article) =>
-      [article.title, article.data.city, article.data.courseTitle].some((text) =>
-        text.toLowerCase().includes(term),
-      ),
+    return articles.filter(
+      (article) =>
+        (!statusFilter || article.status === statusFilter) &&
+        (!term ||
+          [article.title, article.data.city, article.data.courseTitle].some((text) =>
+            text.toLowerCase().includes(term),
+          )),
     )
-  }, [articles, search])
+  }, [articles, search, statusFilter])
+
+  // How many articles each option would show, so the filter tells at a glance.
+  const countByStatus = (status: StatusFilter) =>
+    status ? articles.filter((article) => article.status === status).length : articles.length
 
   return (
     <div className="list-page">
@@ -72,6 +82,15 @@ export function CourseArticlesPage() {
       </div>
 
       <div className="filters-bar">
+        <select
+          aria-label="Filtrar por estado"
+          value={statusFilter}
+          onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
+        >
+          <option value="">Todos ({countByStatus('')})</option>
+          <option value="published">Publicados ({countByStatus('published')})</option>
+          <option value="draft">Borradores ({countByStatus('draft')})</option>
+        </select>
         <input
           type="search"
           className="search-input"
@@ -89,7 +108,9 @@ export function CourseArticlesPage() {
           rows={filtered}
           rowKey={(row) => row.id}
           emptyMessage={
-            search ? 'Ningún artículo coincide con la búsqueda.' : 'Todavía no hay artículos.'
+            search || statusFilter
+              ? 'Ningún artículo coincide con los filtros.'
+              : 'Todavía no hay artículos.'
           }
           columns={[
             { header: 'Título', render: (row) => row.title },
@@ -114,17 +135,28 @@ export function CourseArticlesPage() {
                   >
                     <Pencil size={15} />
                   </Link>
-                  {row.status === 'published' && (
+                  {/* Always present (disabled for drafts) so the buttons line up on every row. */}
+                  {row.status === 'published' ? (
                     <a
                       href={`/blog/${row.slug}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="btn btn-ghost btn-sm row-icon-btn"
+                      className="btn btn-secondary btn-sm row-icon-btn"
                       aria-label={`Ver "${row.title}" en el blog`}
                       title="Ver en el blog"
                     >
                       <ExternalLink size={15} />
                     </a>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm row-icon-btn"
+                      disabled
+                      aria-label={`"${row.title}" no está publicado`}
+                      title="Sin publicar: no se puede ver en el blog"
+                    >
+                      <ExternalLink size={15} />
+                    </button>
                   )}
                   <button
                     type="button"

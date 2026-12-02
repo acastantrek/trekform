@@ -36,13 +36,15 @@
   font-size: 14px;
 }
 
-.panel-app a {
+/* Base element styles for the panel. `:where(:not(.course-article-preview *))` keeps them out of
+   the article preview (which shows the public blog styles) without raising their specificity. */
+.panel-app a:where(:not(.course-article-preview *)) {
   color: var(--navy);
 }
 
-.panel-app h1,
-.panel-app h2,
-.panel-app h3 {
+.panel-app h1:where(:not(.course-article-preview *)),
+.panel-app h2:where(:not(.course-article-preview *)),
+.panel-app h3:where(:not(.course-article-preview *)) {
   margin: 0 0 4px;
   font-weight: 700;
   line-height: 1.25;
@@ -50,19 +52,19 @@
   letter-spacing: normal;
 }
 
-.panel-app h1 {
+.panel-app h1:where(:not(.course-article-preview *)) {
   font-size: 24px;
 }
 
-.panel-app h2 {
+.panel-app h2:where(:not(.course-article-preview *)) {
   font-size: 18px;
 }
 
-.panel-app h3 {
+.panel-app h3:where(:not(.course-article-preview *)) {
   font-size: 15px;
 }
 
-.panel-app :where(h1, h2, h3, h4, h5, h6) {
+.panel-app :where(h1, h2, h3, h4, h5, h6):where(:not(.course-article-preview *)) {
   text-transform: none !important;
 }
 

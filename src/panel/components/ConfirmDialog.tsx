@@ -21,11 +21,13 @@ export function ConfirmDialog({
         className="modal-card"
         role="alertdialog"
         aria-modal="true"
-        aria-labelledby="confirm-dialog-title"
+        aria-labelledby={title ? 'confirm-dialog-title' : undefined}
+        aria-describedby="confirm-dialog-message"
         onClick={(event) => event.stopPropagation()}
       >
-        <h2 id="confirm-dialog-title">{title}</h2>
-        <p>{message}</p>
+        {/* An empty title leaves just the message. */}
+        {title && <h2 id="confirm-dialog-title">{title}</h2>}
+        <p id="confirm-dialog-message">{message}</p>
         <div className="modal-actions">
           <button type="button" className="btn btn-secondary" onClick={onCancel}>
             {cancelLabel}

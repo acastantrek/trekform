@@ -1,6 +1,21 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowDown, ArrowLeft, ArrowUp, Eye, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  Check,
+  ChevronDown,
+  ExternalLink,
+  Eye,
+  FileText,
+  Plus,
+  RotateCcw,
+  Save,
+  Send,
+  Trash2,
+  X,
+} from 'lucide-react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArticleClosing } from '../../../components/blog/ArticleClosing'
 import { CourseArticleBody } from '../../../components/blog/CourseArticleBody'
 import { CourseArticleHero } from '../../../components/blog/CourseArticleHero'
@@ -23,6 +38,7 @@ import {
   buildArticleMarkdown,
   defaultExcerpt,
   defaultFacts,
+  LOCATION_FACT,
   defaultSections,
   defaultTitle,
   emptyArticleData,
@@ -52,7 +68,8 @@ const emptyMeta: MetaState = {
   slug: '',
   excerpt: '',
   imageUrl: '',
-  status: 'published',
+  // New articles start as drafts; "Publicar" is the explicit step that puts them live.
+  status: 'draft',
   publishedAt: null,
   titleTouched: false,
   slugTouched: false,
@@ -60,6 +77,14 @@ const emptyMeta: MetaState = {
 }
 
 type TabId = 'curso' | 'datos' | 'secciones' | 'publicacion'
+
+type SaveAction = 'save' | 'publish' | 'unpublish'
+
+/** A confirmation toast; `key` restarts it when the same message shows twice in a row. */
+interface Notice {
+  text: string
+  key: number
+}
 
 /** Tabs of the form, in order. Each shows one Section. */
 const TABS: { id: TabId; label: string }[] = [
@@ -106,6 +131,7 @@ export function CourseArticleFormPage() {
   const [activeTab, setActiveTab] = useState<TabId>('curso')
   const [activeSection, setActiveSection] = useState(0)
   const navigate = useNavigate()
+  const location = useLocation()
   const { session } = useAuth()
   const { confirm, dialog } = useConfirm()
 
@@ -114,11 +140,43 @@ export function CourseArticleFormPage() {
   const [meta, setMeta] = useState<MetaState>(emptyMeta)
   const [data, setData] = useState<CourseArticleData>(emptyArticleData)
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
+  // Which save is running, to label its button ("Publicando…", "Guardando…").
+  const [saving, setSaving] = useState<SaveAction | null>(null)
+  const [statusMenuOpen, setStatusMenuOpen] = useState(false)
+  const statusMenuRef = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  // A brand-new article's first save moves to its edit page; the confirmation travels along in
+  // the navigation state in case the page remounts.
+  const [notice, setNotice] = useState<Notice | null>(() => {
+    const text = (location.state as { notice?: string } | null)?.notice
+    return text ? { text, key: Date.now() } : null
+  })
   const [showPreview, setShowPreview] = useState(false)
   const [triedSubmit, setTriedSubmit] = useState(false)
+
+  // The confirmation toast hides itself after 3 seconds (a new one restarts the count).
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => setNotice(null), 3000)
+    return () => window.clearTimeout(timer)
+  }, [notice])
+
+  // The "Publicado" menu closes on a click outside it or on Escape.
+  useEffect(() => {
+    if (!statusMenuOpen) return
+    const onPointer = (event: PointerEvent) => {
+      if (!statusMenuRef.current?.contains(event.target as Node)) setStatusMenuOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setStatusMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [statusMenuOpen])
 
   // Escape closes the preview; the page behind it doesn't scroll while it is open.
   useEffect(() => {
@@ -184,10 +242,26 @@ export function CourseArticleFormPage() {
       courseSlug: course?.slug ?? '',
       topic: course ? topicFromCourse(course) : '',
       // A new article takes the course's duration and accreditation as starting facts.
-      facts: isEditing ? prev.facts : defaultFacts(course),
+      facts: isEditing ? prev.facts : defaultFacts(course, prev.city),
     }))
     if (course?.imageUrl)
       setMeta((prev) => (prev.imageUrl ? prev : { ...prev, imageUrl: course.imageUrl ?? '' }))
+  }
+
+  // Picking a province also fills the "Ubicación" fact, unless it was edited by hand (a value
+  // still equal to the previous province, empty, or the old {provincia} placeholder counts as
+  // automatic and is replaced).
+  function selectProvince(city: string) {
+    setData((prev) => ({
+      ...prev,
+      city,
+      facts: prev.facts.map((fact) =>
+        fact.label === LOCATION_FACT &&
+        ['', prev.city, '{provincia}', '{ciudad}'].includes(fact.value.trim())
+          ? { ...fact, value: city }
+          : fact,
+      ),
+    }))
   }
 
   function updateData<K extends keyof CourseArticleData>(key: K, value: CourseArticleData[K]) {
@@ -247,11 +321,15 @@ export function CourseArticleFormPage() {
     setActiveSection((current) => Math.max(0, current >= index ? current - 1 : current))
   }
 
-  async function restoreTemplate() {
+  async function loadTemplate() {
+    // Only ask when there is something to lose.
     if (
-      !(await confirm(
-        '¿Restaurar los textos de la plantilla? Perderás los cambios en las secciones.',
-      ))
+      data.sections.length > 0 &&
+      !(await confirm({
+        title: '',
+        message: '¿Cargar los textos de la plantilla? Se sustituirán las secciones actuales.',
+        confirmLabel: 'Cargar',
+      }))
     )
       return
     updateData('sections', defaultSections())
@@ -271,10 +349,31 @@ export function CourseArticleFormPage() {
   const shownSection = Math.min(activeSection, Math.max(data.sections.length - 1, 0))
   const currentSection = data.sections[shownSection]
 
-  async function handleSubmit(event: FormEvent) {
+  const isPublished = meta.status === 'published'
+
+  // Enter in a field (form submit) saves without changing the status.
+  function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    void save('save')
+  }
+
+  async function unpublish() {
+    setStatusMenuOpen(false)
+    const ok = await confirm({
+      title: '',
+      message: 'El artículo dejará de verse en la web. ¿Pasarlo a borrador?',
+      confirmLabel: 'Pasar a borrador',
+    })
+    if (ok) await save('unpublish')
+  }
+
+  /**
+   * One save for every button: "save" keeps the current status (Guardar borrador / Guardar
+   * cambios), "publish" puts it live, "unpublish" turns it back into a draft. The publication
+   * date is set the first time it goes live and kept afterwards.
+   */
+  async function save(action: SaveAction) {
     setError(null)
-    setNotice(null)
     setTriedSubmit(true)
     const [firstMissing] = Object.keys(missingFields)
     if (firstMissing) {
@@ -287,25 +386,36 @@ export function CourseArticleFormPage() {
       }, 0)
       return
     }
+    const status: RecordStatus =
+      action === 'publish' ? 'published' : action === 'unpublish' ? 'draft' : meta.status
     const publishedAt =
-      meta.status === 'published' && !meta.publishedAt ? new Date().toISOString() : meta.publishedAt
+      status === 'published' && !meta.publishedAt ? new Date().toISOString() : meta.publishedAt
+    const message =
+      action === 'publish'
+        ? 'Artículo publicado.'
+        : action === 'unpublish'
+          ? 'Artículo pasado a borrador.'
+          : status === 'published'
+            ? 'Cambios guardados.'
+            : 'Borrador guardado.'
     const input = {
       categoryId: meta.categoryId,
       title,
       slug,
       excerpt,
       imageUrl: meta.imageUrl,
-      status: meta.status,
+      status,
       publishedAt,
       content: buildArticleMarkdown(data, { withFacts: true }),
       data,
     }
-    setSaving(true)
+    setSaving(action)
     try {
       if (id) {
         await updateCourseArticle(id, input)
         setMeta((prev) => ({
           ...prev,
+          status,
           publishedAt,
           title,
           slug,
@@ -314,15 +424,16 @@ export function CourseArticleFormPage() {
           slugTouched: true,
           excerptTouched: true,
         }))
-        setNotice('Artículo guardado.')
+        setNotice({ text: message, key: Date.now() })
       } else {
         const newId = await createCourseArticle(input, session?.user.id ?? null)
-        navigate(`/panel/articulos-cursos/${newId}`, { replace: true })
+        setNotice({ text: message, key: Date.now() })
+        navigate(`/panel/articulos-cursos/${newId}`, { replace: true, state: { notice: message } })
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No se pudo guardar el artículo.')
     } finally {
-      setSaving(false)
+      setSaving(null)
     }
   }
 
@@ -347,15 +458,90 @@ export function CourseArticleFormPage() {
             <h1>{isEditing ? 'Editar artículo de curso' : 'Nuevo artículo de curso'}</h1>
           </div>
         </div>
+        {/* Top right, always at hand. The save button submits the form below via its id. */}
+        <div className="ca-header-actions">
+          <button type="button" className="btn btn-preview" onClick={() => setShowPreview(true)}>
+            <Eye size={16} /> Vista previa
+          </button>
+          <button
+            type="submit"
+            form="course-article-form"
+            className="btn btn-secondary"
+            disabled={saving !== null}
+          >
+            <Save size={16} />
+            {saving === 'save'
+              ? 'Guardando…'
+              : isPublished
+                ? 'Guardar cambios'
+                : 'Guardar borrador'}
+          </button>
+          {isPublished ? (
+            // Live: the button shows the status and opens a small menu.
+            <div className="ca-status-menu" ref={statusMenuRef}>
+              <button
+                type="button"
+                className="btn ca-published-btn"
+                aria-haspopup="menu"
+                aria-expanded={statusMenuOpen}
+                disabled={saving !== null}
+                onClick={() => setStatusMenuOpen((open) => !open)}
+              >
+                <Check size={16} />
+                {saving === 'unpublish' ? 'Pasando a borrador…' : 'Publicado'}
+                <ChevronDown size={14} className="ca-published-btn__chevron" />
+              </button>
+              {statusMenuOpen && (
+                <div className="ca-status-menu__list" role="menu">
+                  <a
+                    role="menuitem"
+                    href={`/blog/${slug}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => setStatusMenuOpen(false)}
+                  >
+                    <ExternalLink size={15} /> Ver en la web
+                  </a>
+                  <button role="menuitem" type="button" onClick={unpublish}>
+                    <FileText size={15} /> Pasar a borrador
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="btn ca-publish-btn"
+              disabled={saving !== null}
+              onClick={() => void save('publish')}
+            >
+              <Send size={16} />
+              {saving === 'publish' ? 'Publicando…' : 'Publicar'}
+            </button>
+          )}
+        </div>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
-      {notice && <div className="alert alert-success">{notice}</div>}
+      {/* Floating toast at the top: overlays the page (nothing moves) and leaves after 3 s. */}
+      {notice && (
+        <div key={notice.key} className="ca-toast" role="status" aria-live="polite">
+          <span className="ca-toast__icon" aria-hidden="true">
+            <Check size={16} strokeWidth={3} />
+          </span>
+          {notice.text}
+        </div>
+      )}
 
       <div className="course-article-layout">
-        <form className="form form-wide form-sectioned" onSubmit={handleSubmit} noValidate>
+        <form
+          id="course-article-form"
+          className="form form-wide form-sectioned"
+          onSubmit={handleSubmit}
+          noValidate
+        >
           <div className="course-article-tabs" role="tablist" aria-label="Partes del artículo">
-            {TABS.map(({ id: tabId, label }, index) => {
+            {TABS.map(({ id: tabId, label }) => {
               const hasError =
                 triedSubmit &&
                 Object.keys(missingFields).some((field) => FIELD_TAB[field] === tabId)
@@ -370,7 +556,6 @@ export function CourseArticleFormPage() {
                   className={`course-article-tab${activeTab === tabId ? ' is-active' : ''}${hasError ? ' has-error' : ''}`}
                   onClick={() => setActiveTab(tabId)}
                 >
-                  <span className="course-article-tab__number">{index + 1}</span>
                   {label}
                   {hasError && (
                     <span className="course-article-tab__dot" aria-label="Faltan datos" />
@@ -385,6 +570,7 @@ export function CourseArticleFormPage() {
               <FormField label="Curso" htmlFor="ca-course" error={fieldError('ca-course')}>
                 <SearchableSelect
                   id="ca-course"
+                  fillViewport
                   invalid={Boolean(fieldError('ca-course'))}
                   value={data.courseId}
                   onChange={selectCourse}
@@ -397,16 +583,13 @@ export function CourseArticleFormPage() {
                   }))}
                 />
               </FormField>
-              <FormField
-                label="Provincia ({provincia})"
-                htmlFor="ca-province"
-                error={fieldError('ca-province')}
-              >
+              <FormField label="Provincia" htmlFor="ca-province" error={fieldError('ca-province')}>
                 <SearchableSelect
                   id="ca-province"
+                  fillViewport
                   invalid={Boolean(fieldError('ca-province'))}
                   value={data.city}
-                  onChange={(value) => updateData('city', value)}
+                  onChange={selectProvince}
                   placeholder="Elige o escribe una provincia…"
                   allowCustom
                   options={spanishProvinces.map((province) => ({
@@ -509,26 +692,38 @@ export function CourseArticleFormPage() {
           <Section tab="secciones" activeTab={activeTab}>
             {/* Section navbar: one tab per section, plus "Añadir sección". Only the selected
                 section's editor shows below. */}
-            <div className="ca-sections-nav" role="tablist" aria-label="Secciones del artículo">
-              {data.sections.map((section, index) => (
-                <button
-                  key={index}
-                  type="button"
-                  role="tab"
-                  aria-selected={index === shownSection}
-                  className={`ca-sections-nav__tab${index === shownSection ? ' is-active' : ''}`}
-                  title={section.heading || `Sección ${index + 1}`}
-                  onClick={() => setActiveSection(index)}
-                >
-                  <span className="ca-sections-nav__number">{index + 1}</span>
-                  <span className="ca-sections-nav__label">
-                    {section.heading.trim() || `Sección ${index + 1}`}
-                  </span>
+            <div className="ca-sections-nav">
+              {/* Tabs wrap onto new lines here; "Añadir sección" stays put on the first line. */}
+              <div
+                className="ca-sections-nav__tabs"
+                role="tablist"
+                aria-label="Secciones del artículo"
+              >
+                {data.sections.map((section, index) => (
+                  <button
+                    key={index}
+                    type="button"
+                    role="tab"
+                    aria-selected={index === shownSection}
+                    className={`ca-sections-nav__tab${index === shownSection ? ' is-active' : ''}`}
+                    title={section.heading || `Sección ${index + 1}`}
+                    onClick={() => setActiveSection(index)}
+                  >
+                    <span className="ca-sections-nav__number">{index + 1}</span>
+                    <span className="ca-sections-nav__label">
+                      {section.heading.trim() || `Sección ${index + 1}`}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <div className="ca-sections-nav__actions">
+                <button type="button" className="btn btn-secondary btn-sm" onClick={loadTemplate}>
+                  <RotateCcw size={14} /> Cargar plantilla
                 </button>
-              ))}
-              <button type="button" className="ca-sections-nav__add" onClick={addSection}>
-                <Plus size={14} /> Añadir sección
-              </button>
+                <button type="button" className="ca-sections-nav__add" onClick={addSection}>
+                  <Plus size={14} /> Añadir sección
+                </button>
+              </div>
             </div>
 
             {currentSection ? (
@@ -538,7 +733,7 @@ export function CourseArticleFormPage() {
                   <div className="row-actions">
                     <button
                       type="button"
-                      className="btn btn-ghost btn-sm"
+                      className="btn btn-secondary btn-sm"
                       onClick={() => moveSection(shownSection, -1)}
                       disabled={shownSection === 0}
                       aria-label="Mover sección antes"
@@ -548,7 +743,7 @@ export function CourseArticleFormPage() {
                     </button>
                     <button
                       type="button"
-                      className="btn btn-ghost btn-sm"
+                      className="btn btn-secondary btn-sm"
                       onClick={() => moveSection(shownSection, 1)}
                       disabled={shownSection === data.sections.length - 1}
                       aria-label="Mover sección después"
@@ -585,19 +780,15 @@ export function CourseArticleFormPage() {
               </div>
             ) : (
               <p className="ca-sections-empty">
-                No hay secciones. Pulsa <strong>Añadir sección</strong> o restaura la plantilla.
+                Todavía no hay secciones. Pulsa <strong>Añadir sección</strong> para crear la
+                primera, o <strong>Cargar plantilla</strong> para partir de los textos de ejemplo.
               </p>
             )}
-
-            <div className="form-actions course-article-section-actions">
-              <button type="button" className="btn btn-ghost btn-sm" onClick={restoreTemplate}>
-                <RotateCcw size={14} /> Restaurar plantilla
-              </button>
-            </div>
           </Section>
 
           <Section tab="publicacion" activeTab={activeTab}>
-            {/* Compact 4-column grid: Título + Estado / Slug + Categoría / Resumen + Imagen. */}
+            {/* Compact 4-column grid: Título / Slug + Categoría / Resumen + Imagen. The status is set
+                with the buttons at the top right. */}
             <div className="ca-publish">
               <div className="ca-publish__wide">
                 <FormField label="Título" htmlFor="ca-title" error={fieldError('ca-title')}>
@@ -615,19 +806,6 @@ export function CourseArticleFormPage() {
                   />
                 </FormField>
               </div>
-              <FormField label="Estado" htmlFor="ca-status">
-                <select
-                  id="ca-status"
-                  value={meta.status}
-                  onChange={(event) =>
-                    setMeta((prev) => ({ ...prev, status: event.target.value as RecordStatus }))
-                  }
-                >
-                  <option value="draft">Borrador</option>
-                  <option value="published">Publicado</option>
-                  <option value="archived">Archivado</option>
-                </select>
-              </FormField>
               <div className="ca-publish__half">
                 <FormField
                   label="Slug"
@@ -691,19 +869,6 @@ export function CourseArticleFormPage() {
               </div>
             </div>
           </Section>
-
-          <div className="form-actions">
-            <button type="submit" className="btn btn-primary" disabled={saving}>
-              <Save size={16} />{' '}
-              {saving ? 'Guardando…' : isEditing ? 'Guardar cambios' : 'Crear artículo'}
-            </button>
-            <button type="button" className="btn btn-preview" onClick={() => setShowPreview(true)}>
-              <Eye size={16} /> Vista previa
-            </button>
-            <Link to="/panel/articulos-cursos" className="btn btn-ghost">
-              Cancelar
-            </Link>
-          </div>
         </form>
       </div>
 
@@ -731,9 +896,12 @@ export function CourseArticleFormPage() {
               image={meta.imageUrl || null}
               publishedAt={meta.publishedAt ?? new Date().toISOString()}
             />
-            <div className="blog-article-main">
-              <CourseArticleBody data={data} />
-              <ArticleClosing withPhones />
+            {/* Same wrappers as the public article page (BlogPostPage), so the spacing matches. */}
+            <div className="blog-article-body">
+              <div className="blog-article-main">
+                <CourseArticleBody data={data} />
+                <ArticleClosing withPhones />
+              </div>
             </div>
           </article>
         </div>
