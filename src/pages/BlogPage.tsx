@@ -210,6 +210,18 @@ export function BlogPostPage() {
       .finally(() => setLoading(false))
   }, [slug])
 
+  // Course articles carry the keywords chosen in the panel: expose them as <meta name="keywords">
+  // while the article is open.
+  const keywords = post?.courseArticle?.seoKeywords.join(', ') ?? ''
+  useEffect(() => {
+    if (!keywords) return
+    const meta = document.createElement('meta')
+    meta.name = 'keywords'
+    meta.content = keywords
+    document.head.appendChild(meta)
+    return () => meta.remove()
+  }, [keywords])
+
   if (loading) {
     return (
       <div className="blog-article-loading">

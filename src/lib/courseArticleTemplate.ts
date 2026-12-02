@@ -37,6 +37,12 @@ export interface CourseArticleData {
   videoUrl: string
   facts: ArticleFact[]
   sections: ArticleSection[]
+  /** Keywords typed in by the editor (the automatic ones are derived live, see articleKeywords). */
+  keywords: string[]
+  /** Automatic keywords the editor removed. */
+  hiddenKeywords: string[]
+  /** Final keyword list, written on save; the public page puts it in <meta name="keywords">. */
+  seoKeywords: string[]
 }
 
 export const PLACEHOLDER_HELP =
@@ -133,6 +139,9 @@ export function emptyArticleData(): CourseArticleData {
     facts: defaultFacts(),
     // New articles start with no sections: the editor adds them (or loads the template).
     sections: [],
+    keywords: [],
+    hiddenKeywords: [],
+    seoKeywords: [],
   }
 }
 
@@ -146,6 +155,9 @@ export function parseArticleData(raw: unknown): CourseArticleData {
     ...data,
     facts: Array.isArray(data.facts) ? data.facts : base.facts,
     sections: Array.isArray(data.sections) ? data.sections : base.sections,
+    keywords: Array.isArray(data.keywords) ? data.keywords : base.keywords,
+    hiddenKeywords: Array.isArray(data.hiddenKeywords) ? data.hiddenKeywords : base.hiddenKeywords,
+    seoKeywords: Array.isArray(data.seoKeywords) ? data.seoKeywords : base.seoKeywords,
   }
 }
 
@@ -223,6 +235,13 @@ export function registrationsUrl(data: Pick<CourseArticleData, 'courseTitle' | '
   if (data.city.trim()) params.set('provincia', data.city.trim())
   const query = params.toString()
   return query ? `/inscripciones?${query}#registration-results` : '/inscripciones'
+}
+
+/** The sections' visible text (placeholders filled), to check where the keywords appear. */
+export function articleBodyText(data: CourseArticleData) {
+  return data.sections
+    .map((section) => `${fill(section.heading, data)} ${fill(section.body, data)}`)
+    .join(' ')
 }
 
 export function buildArticleMarkdown(data: CourseArticleData, { withFacts = false } = {}) {

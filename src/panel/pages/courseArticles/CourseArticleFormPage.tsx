@@ -22,6 +22,8 @@ import { CourseArticleHero } from '../../../components/blog/CourseArticleHero'
 import { FormField } from '../../components/FormField'
 import { ImageDropzone } from '../../components/ImageDropzone'
 import { SearchableSelect } from '../../components/SearchableSelect'
+import { autoKeywords, resolveKeywords } from '../../../lib/articleKeywords'
+import { ArticleKeywords } from './ArticleKeywords'
 import { useAuth } from '../../contexts/useAuth'
 import { useConfirm } from '../../hooks/useConfirm'
 import { spanishProvinces } from '../../../lib/provinces'
@@ -35,6 +37,7 @@ import {
 import { listCourses } from '../../services/courses'
 import type { BlogCategory, Course, RecordStatus } from '../../types'
 import {
+  articleBodyText,
   buildArticleMarkdown,
   defaultExcerpt,
   defaultFacts,
@@ -226,6 +229,11 @@ export function CourseArticleFormPage() {
   const slug = meta.slugTouched ? meta.slug : slugify(title)
   const excerpt = meta.excerptTouched ? meta.excerpt : defaultExcerpt(data)
 
+  // Keywords: automatic ones follow the chosen course and province; see lib/articleKeywords.
+  const selectedCourse = courses.find((course) => course.id === data.courseId) ?? null
+  const keywordsAuto = autoKeywords(selectedCourse, data.city)
+  const seoKeywords = resolveKeywords(keywordsAuto, data.keywords, data.hiddenKeywords)
+
   function selectCourse(courseId: string) {
     const course = courses.find((item) => item.id === courseId)
     const previousCourse = courses.find((item) => item.id === data.courseId)
@@ -407,7 +415,8 @@ export function CourseArticleFormPage() {
       status,
       publishedAt,
       content: buildArticleMarkdown(data, { withFacts: true }),
-      data,
+      // The final keyword list is stored for the public page's <meta name="keywords">.
+      data: { ...data, seoKeywords },
     }
     setSaving(action)
     try {
@@ -864,6 +873,20 @@ export function CourseArticleFormPage() {
                     folder="blog"
                     value={meta.imageUrl}
                     onChange={(url) => setMeta((prev) => ({ ...prev, imageUrl: url }))}
+                  />
+                </FormField>
+              </div>
+              <div className="ca-publish__wide">
+                <FormField label="Palabras clave" htmlFor="ca-keywords">
+                  <ArticleKeywords
+                    id="ca-keywords"
+                    auto={keywordsAuto}
+                    manual={data.keywords}
+                    hidden={data.hiddenKeywords}
+                    onChange={({ manual, hidden }) =>
+                      setData((prev) => ({ ...prev, keywords: manual, hiddenKeywords: hidden }))
+                    }
+                    texts={{ title, excerpt, body: articleBodyText(data) }}
                   />
                 </FormField>
               </div>
