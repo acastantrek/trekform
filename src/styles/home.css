@@ -891,13 +891,10 @@
   font-weight: 900;
   text-transform: uppercase;
   white-space: nowrap;
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
 }
+/* Dark on the orange banner; hover just lightens it a touch, no movement. */
 .home-cta-banner-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3);
+  background: #4a4a4a;
 }
 @media (max-width: 1120px) {
   .quality-section {

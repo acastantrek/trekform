@@ -331,7 +331,7 @@
   padding-top: 12px;
   border-top: 1px dashed rgba(46, 46, 46, 0.12);
 }
-/* Brand-orange pill; hover just deepens the orange slightly. */
+/* Colour and hover come from buttons.css. */
 .catalog-card-actions a,
 .catalog-card-actions button {
   height: 42px;
@@ -347,15 +347,10 @@
   font-weight: 900;
   letter-spacing: 0.02em;
   box-shadow: 0 8px 18px rgba(255, 182, 6, 0.28);
-  transition: background-color 0.2s ease;
 }
 .catalog-card-actions svg {
   width: 16px;
   height: 16px;
-}
-.catalog-card-actions a:hover,
-.catalog-card-actions button:hover {
-  background-color: #eba600;
 }
 .catalog-card-actions a:focus-visible,
 .catalog-card-actions button:focus-visible {
@@ -363,9 +358,7 @@
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .catalog-card-body h2::before,
-  .catalog-card-actions a,
-  .catalog-card-actions button {
+  .catalog-card-body h2::before {
     transition: none;
   }
 }
@@ -424,6 +417,10 @@
 .catalog-company-cta svg {
   color: var(--accent);
   flex: none;
+}
+/* The button is orange too, so its arrow takes the button text colour. */
+.catalog-company-cta a svg {
+  color: currentColor;
 }
 .catalog-company-cta a {
   height: 54px;

@@ -17,6 +17,7 @@
 @import './legal-page.css';
 @import './cookie-banner.css';
 @import './trekform-loader.css';
+@import './buttons.css';
 
 :where(body, button, input, select, textarea) {
   font-family: 'Inter Tight', sans-serif;

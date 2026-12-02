@@ -1,0 +1,124 @@
+/* ---------------------------------------------------------------------------------------------
+   One button look for the whole public site, copied from "Enviar consulta" on /contacto:
+   brand orange, dark text, no border or shadow, and on hover it simply turns the soft orange.
+   No fills, lifts, sweeps or moving arrows.
+
+   Each page stylesheet still sets its buttons' size, padding and layout; this file only overrides
+   colour and hover. It is imported last and uses !important so it wins over the per-page rules
+   (some of which already use !important, e.g. .nav-cta in brand.css).
+
+   Deliberately left out: pagination, filter/category chips, tabs, icon buttons, and the
+   availability buttons on Inscripciones (green / yellow / red carry meaning). Also
+   "Contactar ahora" in the home contact banner (home.css): the banner is orange, so it stays dark.
+   --------------------------------------------------------------------------------------------- */
+:is(
+  .nav-cta,
+  .mobile-cta,
+  .nav-courses__all,
+  .primary,
+  .lead-form button,
+  .md-cta__button,
+  .about-hero-actions a,
+  .team-section a,
+  .blog-empty button,
+  .blog-article-cta__button,
+  .contact-v2-hero-actions a,
+  .contact-v2-submit,
+  .contact-v2-success button,
+  .contact-v2-company a,
+  .cookie-banner__btn,
+  .legal-cookie-settings,
+  .not-found-primary,
+  .not-found-secondary,
+  .home-hero-submit,
+  .section-heading > a,
+  .course-info a,
+  .home-info-cta,
+  .home-proof-dossier,
+  .catalog-card-actions a,
+  .catalog-card-actions button,
+  .catalog-company-cta a,
+  .course-detail-hero-actions a,
+  .course-detail-hero-actions button,
+  .course-detail-sidebar > a,
+  .course-detail-sidebar > .course-detail-enroll-button,
+  .course-detail-sidebar .course-detail-contact,
+  .course-detail-brochure-cta a,
+  .course-detail-final-cta a,
+  .registration-toolbar-submit,
+  .registration-toolbar-reset,
+  .registration-filters-toggle,
+  .registration-company-cta a,
+  .registration-alert-banner-actions button,
+  .registration-calendar-pdf,
+  .enrollment-modal-cta,
+  .enrollment-modal-cta-compact,
+  .no-sessions-primary,
+  .no-sessions-secondary
+) {
+  border-color: var(--accent) !important;
+  background: var(--accent) !important;
+  color: var(--navy) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+:is(
+    .nav-cta,
+    .mobile-cta,
+    .nav-courses__all,
+    .primary,
+    .lead-form button,
+    .md-cta__button,
+    .about-hero-actions a,
+    .team-section a,
+    .blog-empty button,
+    .blog-article-cta__button,
+    .contact-v2-hero-actions a,
+    .contact-v2-submit,
+    .contact-v2-success button,
+    .contact-v2-company a,
+    .cookie-banner__btn,
+    .legal-cookie-settings,
+    .not-found-primary,
+    .not-found-secondary,
+    .home-hero-submit,
+    .section-heading > a,
+    .course-info a,
+    .home-info-cta,
+    .home-proof-dossier,
+    .catalog-card-actions a,
+    .catalog-card-actions button,
+    .catalog-company-cta a,
+    .course-detail-hero-actions a,
+    .course-detail-hero-actions button,
+    .course-detail-sidebar > a,
+    .course-detail-sidebar > .course-detail-enroll-button,
+    .course-detail-sidebar .course-detail-contact,
+    .course-detail-brochure-cta a,
+    .course-detail-final-cta a,
+    .registration-toolbar-submit,
+    .registration-toolbar-reset,
+    .registration-filters-toggle,
+    .registration-company-cta a,
+    .registration-alert-banner-actions button,
+    .registration-calendar-pdf,
+    .enrollment-modal-cta,
+    .enrollment-modal-cta-compact,
+    .no-sessions-primary,
+    .no-sessions-secondary
+  ):hover:not(:disabled) {
+  border-color: var(--accent-soft) !important;
+  background: var(--accent-soft) !important;
+  color: var(--navy) !important;
+}
+
+/* Kill the old hover fills and nudged arrows that some of these buttons had. */
+:is(.course-info a)::before {
+  display: none !important;
+}
+:is(.md-cta__button, .course-info a, .catalog-card-actions a, .catalog-card-actions button) svg {
+  transform: none !important;
+  transition: none !important;
+}

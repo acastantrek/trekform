@@ -78,17 +78,6 @@
   background: #fff;
   transform: translateX(-50%) rotate(45deg);
 }
-/* Accent line along the top of the card. */
-.nav-courses__inner::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 22px;
-  right: 22px;
-  height: 3px;
-  border-radius: 0 0 3px 3px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-soft));
-}
 .nav-courses__head {
   display: flex;
   align-items: baseline;
@@ -102,11 +91,6 @@
   font-weight: 900;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-}
-.nav-courses__head strong {
-  color: var(--navy);
-  font-size: 15px;
-  font-weight: 800;
 }
 .nav-courses ul {
   display: grid;
@@ -191,26 +175,20 @@
   opacity: 1;
   transform: none;
 }
-.nav .nav-courses__panel a.nav-courses__all {
+/* "Ver todos los cursos": a small pill in the grid cell after the last category. */
+.nav-courses__all-item {
   display: flex;
   align-items: center;
-  justify-content: center;
+  padding-left: 10px;
+}
+.nav .nav-courses__panel a.nav-courses__all {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
-  margin-top: 12px;
-  padding: 12px;
+  padding: 11px 22px;
   border-radius: 999px;
-  background: var(--navy);
-  color: #fff;
   font-size: 14px;
   font-weight: 800;
-  transition:
-    background-color 0.2s ease,
-    color 0.2s ease;
-}
-.nav .nav-courses__panel a.nav-courses__all:hover,
-.nav .nav-courses__panel a.nav-courses__all:focus-visible {
-  background: var(--accent);
-  color: var(--navy);
 }
 
 @keyframes nav-courses-in {

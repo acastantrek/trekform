@@ -78,7 +78,6 @@ export function NavCoursesMenu({ onNavigate }: { onNavigate: () => void }) {
             <div className="nav-courses__inner">
               <div className="nav-courses__head">
                 <span>Categorías</span>
-                <strong>Encuentra tu formación</strong>
               </div>
               <ul>
                 {categories.map((category, index) => {
@@ -103,10 +102,16 @@ export function NavCoursesMenu({ onNavigate }: { onNavigate: () => void }) {
                     </li>
                   )
                 })}
+                {/* Sits in the grid right after the last category. */}
+                <li
+                  className="nav-courses__all-item"
+                  style={{ '--item-index': categories.length } as CSSProperties}
+                >
+                  <Link className="nav-courses__all" to={CATALOG} onClick={navigateAway}>
+                    Ver todos los cursos <ArrowRight size={16} />
+                  </Link>
+                </li>
               </ul>
-              <Link className="nav-courses__all" to={CATALOG} onClick={navigateAway}>
-                Ver todos los cursos <ArrowRight size={16} />
-              </Link>
             </div>
           </div>
         </>
