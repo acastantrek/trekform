@@ -416,24 +416,6 @@ export function CourseArticleFormPage() {
                 />
               </FormField>
             </div>
-            <div className="form-grid">
-              <FormField label="Tema ({tema})" htmlFor="ca-topic">
-                <input
-                  id="ca-topic"
-                  value={data.topic}
-                  placeholder="carretillas elevadoras"
-                  onChange={(event) => updateData('topic', event.target.value)}
-                />
-              </FormField>
-              <FormField label="Municipios cercanos ({municipios})" htmlFor="ca-towns">
-                <input
-                  id="ca-towns"
-                  value={data.towns}
-                  placeholder="Utebo, Cuarte de Huerva, Zuera"
-                  onChange={(event) => updateData('towns', event.target.value)}
-                />
-              </FormField>
-            </div>
             <FormField label="Vídeo de YouTube ({video})" htmlFor="ca-video">
               <input
                 id="ca-video"
