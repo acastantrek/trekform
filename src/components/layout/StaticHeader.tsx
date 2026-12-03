@@ -15,8 +15,6 @@ const links = [
   { label: 'Quiénes somos', to: '/quienes-somos' },
   { label: 'Blog', to: '/blog' },
   { label: 'Contacto', to: '/contacto' },
-  // TEMPORAL: acceso rápido al panel de administración. Eliminar más adelante.
-  { label: 'Panel', to: '/panel' },
 ] as const
 
 export function StaticHeader() {
