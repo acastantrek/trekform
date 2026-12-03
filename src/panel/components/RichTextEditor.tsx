@@ -481,6 +481,12 @@ function LinkControl({
 }
 
 /**
+ * The toolbar gives the focus back to the text without scrolling to the cursor, so applying a
+ * format never moves the page.
+ */
+const NO_SCROLL = { scrollIntoView: false }
+
+/**
  * Visual editor for a Markdown text: the author sees the text formatted as on the web (bold,
  * italics, underline, font size, colour, links, lists) and the value stays Markdown, so nothing changes in what is
  * stored or how the public page renders it. Ctrl+B / Ctrl+I / Ctrl+U work as in any editor.
@@ -491,17 +497,23 @@ export function RichTextEditor({
   onChange,
   label,
   align = 'left',
-  minHeight = 180,
+  height = 220,
   tools,
+  toolbarStart,
+  toolbarEnd,
 }: {
   id?: string
   value: string
   onChange: (value: string) => void
   label: string
   align?: 'left' | 'center' | 'right'
-  minHeight?: number
+  /** Fixed height (px): the text scrolls inside, so formatting never moves the page. */
+  height?: number
   /** Extra controls shown after the format buttons (e.g. the alignment picker). */
   tools?: ReactNode
+  /** Shown at the start / the far end of the toolbar row (e.g. the block's name and actions). */
+  toolbarStart?: ReactNode
+  toolbarEnd?: ReactNode
 }) {
   const editor = useEditor({
     extensions: [
@@ -529,7 +541,7 @@ export function RichTextEditor({
         'aria-multiline': 'true',
         role: 'textbox',
         class: 'blog-article-content ca-rich__content',
-        style: `min-height:${minHeight}px`,
+        style: `height:${height}px`,
       },
     },
     onUpdate: ({ editor: current }) => onChange(current.getMarkdown()),
@@ -563,45 +575,45 @@ export function RichTextEditor({
       key: 'bold',
       label: 'Negrita (Ctrl+B)',
       Icon: Bold,
-      run: () => editor?.chain().focus().toggleBold().run(),
+      run: () => editor?.chain().focus(null, NO_SCROLL).toggleBold().run(),
     },
     {
       key: 'italic',
       label: 'Cursiva (Ctrl+I)',
       Icon: Italic,
-      run: () => editor?.chain().focus().toggleItalic().run(),
+      run: () => editor?.chain().focus(null, NO_SCROLL).toggleItalic().run(),
     },
     {
       key: 'underline',
       label: 'Subrayado (Ctrl+U)',
       Icon: UnderlineIcon,
-      run: () => editor?.chain().focus().toggleUnderline().run(),
+      run: () => editor?.chain().focus(null, NO_SCROLL).toggleUnderline().run(),
     },
     {
       key: 'bulletList',
       label: 'Lista',
       Icon: List,
-      run: () => editor?.chain().focus().toggleBulletList().run(),
+      run: () => editor?.chain().focus(null, NO_SCROLL).toggleBulletList().run(),
     },
     {
       key: 'orderedList',
       label: 'Lista numerada',
       Icon: ListOrdered,
-      run: () => editor?.chain().focus().toggleOrderedList().run(),
+      run: () => editor?.chain().focus(null, NO_SCROLL).toggleOrderedList().run(),
     },
   ] as const
 
   // The body size is "no size mark", so going back to it leaves nothing in the text.
   const setSize = (size: number, focusEditor: boolean) => {
     if (!editor) return
-    const chain = focusEditor ? editor.chain().focus() : editor.chain()
+    const chain = focusEditor ? editor.chain().focus(null, NO_SCROLL) : editor.chain()
     if (size === TEXT_BASE_SIZE) chain.unsetMark('fontSize').run()
     else chain.setMark('fontSize', { size }).run()
   }
 
   const setColor = (color: string | null, focusEditor: boolean) => {
     if (!editor) return
-    const chain = focusEditor ? editor.chain().focus() : editor.chain()
+    const chain = focusEditor ? editor.chain().focus(null, NO_SCROLL) : editor.chain()
     if (color && HEX_COLOR.test(color)) chain.setMark('textColor', { color }).run()
     else chain.unsetMark('textColor').run()
   }
@@ -614,19 +626,26 @@ export function RichTextEditor({
     if (editor.state.selection.empty && !inLink) {
       editor
         .chain()
-        .focus()
+        .focus(null, NO_SCROLL)
         .insertContent({ type: 'text', text, marks: [{ type: 'link', attrs: { href } }] })
         .unsetMark('link')
         .run()
     } else {
-      editor.chain().focus().extendMarkRange('link').setLink({ href }).run()
+      editor.chain().focus(null, NO_SCROLL).extendMarkRange('link').setLink({ href }).run()
     }
   }
-  const removeLink = () => editor?.chain().focus().extendMarkRange('link').unsetLink().run()
+  const removeLink = () =>
+    editor?.chain().focus(null, NO_SCROLL).extendMarkRange('link').unsetLink().run()
 
   return (
     <div className="ca-rich">
       <div className="ca-text-tools">
+        {toolbarStart && (
+          <>
+            {toolbarStart}
+            <span className="ca-text-tools__divider" aria-hidden="true" />
+          </>
+        )}
         <div className="ca-format" role="toolbar" aria-label="Formato del texto">
           {buttons.slice(0, 3).map(({ key, label: buttonLabel, Icon, run }) => (
             <button
@@ -668,6 +687,7 @@ export function RichTextEditor({
           ))}
         </div>
         {tools}
+        {toolbarEnd && <div className="ca-text-tools__end">{toolbarEnd}</div>}
       </div>
       <EditorContent editor={editor} className="ca-rich__frame" style={{ textAlign: align }} />
     </div>

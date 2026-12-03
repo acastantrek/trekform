@@ -1313,7 +1313,12 @@
 }
 .article-promo-banner--accent .article-promo-btn--primary {
   background: #fff;
-  box-shadow: 0 10px 24px rgba(46, 46, 46, 0.14);
+}
+/* Buttons inside a banner: flat, no glow (the banner already stands out). */
+.article-promo-banner .article-promo-btn,
+.article-promo-banner .article-promo-btn:hover,
+.article-promo-banner .article-promo-btn:focus-visible {
+  box-shadow: none;
 }
 
 .article-promo-banner--light {
@@ -1557,5 +1562,162 @@
   }
   .blog-article-social div {
     justify-content: flex-start;
+  }
+}
+
+/* "Otras noticias relacionadas" at the end of an article: a row of cards with arrows. */
+.related-posts {
+  margin-top: 56px;
+}
+.related-posts__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+/* The site sets every heading in uppercase with !important; this one stays in sentence case,
+   like the course articles' headings. */
+.blog-article .related-posts__head h2 {
+  position: relative;
+  margin: 0;
+  padding-bottom: 12px;
+  color: var(--navy);
+  font-size: 22px;
+  letter-spacing: normal;
+  text-transform: none !important;
+}
+.related-posts__head h2::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 40px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.related-posts__arrows {
+  display: flex;
+  gap: 10px;
+}
+.related-posts__arrows button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--navy);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+.related-posts__arrows button:hover:not(:disabled),
+.related-posts__arrows button:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.related-posts__arrows button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.related-posts__track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 40px) / 3);
+  gap: 20px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-bottom: 6px;
+}
+.related-posts__track::-webkit-scrollbar {
+  display: none;
+}
+.related-posts__card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--navy);
+  text-decoration: none;
+  scroll-snap-align: start;
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+.related-posts__card:hover,
+.related-posts__card:focus-visible {
+  border-color: var(--accent);
+  transform: translateY(-3px);
+}
+.related-posts__image {
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #f1efe9;
+}
+.related-posts__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+.related-posts__card:hover .related-posts__image img {
+  transform: scale(1.04);
+}
+.related-posts__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px 18px;
+}
+.related-posts__category {
+  color: #9a7a2c;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.related-posts__body strong {
+  font-size: 17px;
+  line-height: 1.35;
+}
+.related-posts__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 6px;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 700;
+}
+@media (max-width: 900px) {
+  .related-posts__track {
+    grid-auto-columns: calc((100% - 20px) / 2);
+  }
+}
+@media (max-width: 620px) {
+  .related-posts {
+    margin-top: 44px;
+  }
+  .blog-article .related-posts__head h2 {
+    font-size: 20px;
+  }
+  .related-posts__arrows button {
+    width: 38px;
+    height: 38px;
+  }
+  .related-posts__track {
+    grid-auto-columns: 82%;
+    gap: 14px;
   }
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import {
   AlignCenter,
   AlignLeft,
@@ -79,54 +80,75 @@ export function SectionBlocksEditor({
       {blocks.map((block, index) => {
         const meta = BLOCK_TYPES.find((item) => item.type === block.type) ?? BLOCK_TYPES[0]
         const id = `${idPrefix}-b${index}`
+        const typeLabel = (
+          <span className="ca-block__type">
+            <meta.Icon size={15} aria-hidden="true" />
+            {meta.label}
+          </span>
+        )
+        const actions = (
+          <div className="ca-block__actions">
+            <button
+              type="button"
+              className="ca-facts__btn"
+              onClick={() => move(index, -1)}
+              disabled={index === 0}
+              aria-label={`Subir ${meta.label}`}
+              title="Subir"
+            >
+              <ArrowUp size={14} />
+            </button>
+            <button
+              type="button"
+              className="ca-facts__btn"
+              onClick={() => move(index, 1)}
+              disabled={index === blocks.length - 1}
+              aria-label={`Bajar ${meta.label}`}
+              title="Bajar"
+            >
+              <ArrowDown size={14} />
+            </button>
+            <button
+              type="button"
+              className="ca-facts__btn ca-facts__btn--danger"
+              onClick={() => remove(index)}
+              aria-label={`Eliminar ${meta.label}`}
+              title="Eliminar"
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
+        )
         return (
           <div key={block.id} className="ca-blocks__item">
             <div className={`ca-block ca-block--${block.type}`}>
-              <div className="ca-block__head">
-                <span className="ca-block__type">
-                  <meta.Icon size={15} aria-hidden="true" />
-                  {meta.label}
-                </span>
-                <div className="ca-block__actions">
-                  <button
-                    type="button"
-                    className="ca-facts__btn"
-                    onClick={() => move(index, -1)}
-                    disabled={index === 0}
-                    aria-label={`Subir ${meta.label}`}
-                    title="Subir"
-                  >
-                    <ArrowUp size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    className="ca-facts__btn"
-                    onClick={() => move(index, 1)}
-                    disabled={index === blocks.length - 1}
-                    aria-label={`Bajar ${meta.label}`}
-                    title="Bajar"
-                  >
-                    <ArrowDown size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    className="ca-facts__btn ca-facts__btn--danger"
-                    onClick={() => remove(index)}
-                    aria-label={`Eliminar ${meta.label}`}
-                    title="Eliminar"
-                  >
-                    <Trash2 size={14} />
-                  </button>
+              {/* Text and banner blocks carry their name and actions in their own top row. */}
+              {block.type === 'cta' && (
+                <div className="ca-block__head">
+                  {typeLabel}
+                  {actions}
                 </div>
-              </div>
+              )}
               {block.type === 'text' && (
-                <TextFields id={id} block={block} onChange={(next) => update(index, next)} />
+                <TextFields
+                  id={id}
+                  block={block}
+                  start={typeLabel}
+                  end={actions}
+                  onChange={(next) => update(index, next)}
+                />
               )}
               {block.type === 'cta' && (
                 <CtaFields id={id} block={block} onChange={(next) => update(index, next)} />
               )}
               {block.type === 'banner' && (
-                <BannerFields id={id} block={block} onChange={(next) => update(index, next)} />
+                <BannerFields
+                  id={id}
+                  block={block}
+                  start={typeLabel}
+                  end={actions}
+                  onChange={(next) => update(index, next)}
+                />
               )}
             </div>
           </div>
@@ -209,10 +231,15 @@ function AlignPicker({
 function TextFields({
   id,
   block,
+  start,
+  end,
   onChange,
 }: {
   id: string
   block: BlockOf<'text'>
+  /** The block's name and its move / delete buttons, on the toolbar row to save space. */
+  start: ReactNode
+  end: ReactNode
   onChange: (block: BlockOf<'text'>) => void
 }) {
   return (
@@ -222,6 +249,8 @@ function TextFields({
       value={block.body}
       align={block.align ?? 'left'}
       onChange={(body) => onChange({ ...block, body })}
+      toolbarStart={start}
+      toolbarEnd={end}
       tools={
         <>
           <span className="ca-text-tools__divider" aria-hidden="true" />
@@ -281,93 +310,102 @@ function CtaFields({
   )
 }
 
+/**
+ * Banner form, packed tight: one bar with the block's name, the style / width / image-position
+ * pickers and its move / delete buttons; then label, title and text beside a compact image
+ * field; then the buttons.
+ */
 function BannerFields({
   id,
   block,
+  start,
+  end,
   onChange,
 }: {
   id: string
   block: BlockOf<'banner'>
+  start: ReactNode
+  end: ReactNode
   onChange: (block: BlockOf<'banner'>) => void
 }) {
   const set = <K extends keyof BlockOf<'banner'>>(key: K, value: BlockOf<'banner'>[K]) =>
     onChange({ ...block, [key]: value })
   return (
-    <div className="ca-block__fields">
-      <div className="ca-block__row">
-        <FormField label="Etiqueta (opcional)" htmlFor={`${id}-badge`}>
-          <input
-            id={`${id}-badge`}
-            value={block.badge}
-            placeholder="Plazas limitadas, -15%…"
-            onChange={(event) => set('badge', event.target.value)}
-          />
-        </FormField>
-        <FormField label="Título" htmlFor={`${id}-title`}>
-          <input
-            id={`${id}-title`}
-            value={block.title}
-            onChange={(event) => set('title', event.target.value)}
-          />
-        </FormField>
-      </div>
-      <FormField label="Texto" htmlFor={`${id}-text`}>
-        <RichTextEditor
-          id={`${id}-text`}
-          label="Texto del banner"
-          value={block.text}
-          minHeight={70}
-          onChange={(text) => set('text', text)}
-        />
-      </FormField>
-      <div className="ca-block__row ca-block__row--3">
-        <FormField label="Estilo" htmlFor={`${id}-theme`}>
-          <select
-            id={`${id}-theme`}
-            value={block.theme}
-            onChange={(event) => set('theme', event.target.value as BlockOf<'banner'>['theme'])}
-          >
-            <option value="dark">Oscuro</option>
-            <option value="accent">Amarillo</option>
-            <option value="light">Claro</option>
-          </select>
-        </FormField>
-        <FormField
-          label="Ancho"
-          htmlFor={`${id}-width`}
-          hint="Dos banners de media anchura seguidos van uno al lado del otro."
+    <div className="ca-banner-form">
+      <div className="ca-banner-form__bar">
+        {start}
+        <span className="ca-text-tools__divider" aria-hidden="true" />
+        <select
+          id={`${id}-theme`}
+          aria-label="Estilo del banner"
+          title="Estilo del banner"
+          value={block.theme}
+          onChange={(event) => set('theme', event.target.value as BlockOf<'banner'>['theme'])}
         >
-          <select
-            id={`${id}-width`}
-            value={block.width}
-            onChange={(event) => set('width', event.target.value as BlockOf<'banner'>['width'])}
-          >
-            <option value="full">Ancho completo</option>
-            <option value="half">Media anchura</option>
-          </select>
-        </FormField>
-        <FormField label="Posición de la imagen" htmlFor={`${id}-imgpos`}>
-          <select
-            id={`${id}-imgpos`}
-            value={block.imagePosition}
-            disabled={!block.imageUrl}
-            onChange={(event) =>
-              set('imagePosition', event.target.value as BlockOf<'banner'>['imagePosition'])
-            }
-          >
-            <option value="right">Derecha</option>
-            <option value="left">Izquierda</option>
-          </select>
-        </FormField>
+          <option value="dark">Fondo oscuro</option>
+          <option value="accent">Fondo amarillo</option>
+          <option value="light">Fondo claro</option>
+        </select>
+        <select
+          id={`${id}-width`}
+          aria-label="Ancho del banner"
+          title="Dos banners de media anchura seguidos van uno al lado del otro."
+          value={block.width}
+          onChange={(event) => set('width', event.target.value as BlockOf<'banner'>['width'])}
+        >
+          <option value="full">Ancho completo</option>
+          <option value="half">Media anchura</option>
+        </select>
+        <select
+          id={`${id}-imgpos`}
+          aria-label="Posición de la imagen"
+          title={block.imageUrl ? 'Posición de la imagen' : 'Añade una imagen para elegir su lado'}
+          value={block.imagePosition}
+          disabled={!block.imageUrl}
+          onChange={(event) =>
+            set('imagePosition', event.target.value as BlockOf<'banner'>['imagePosition'])
+          }
+        >
+          <option value="right">Imagen a la derecha</option>
+          <option value="left">Imagen a la izquierda</option>
+        </select>
+        <div className="ca-text-tools__end">{end}</div>
       </div>
-      <FormField label="Imagen (opcional)" htmlFor={`${id}-image`}>
-        <ImageDropzone
-          id={`${id}-image`}
-          folder="blog"
-          value={block.imageUrl}
-          onChange={(url) => set('imageUrl', url)}
-        />
-      </FormField>
+      <div className="ca-banner-form__body">
+        <div className="ca-banner-form__main">
+          <div className="ca-banner-form__titles">
+            <input
+              id={`${id}-badge`}
+              aria-label="Etiqueta (opcional)"
+              value={block.badge}
+              placeholder="Etiqueta (opcional)"
+              onChange={(event) => set('badge', event.target.value)}
+            />
+            <input
+              id={`${id}-title`}
+              aria-label="Título"
+              value={block.title}
+              placeholder="Título del banner"
+              onChange={(event) => set('title', event.target.value)}
+            />
+          </div>
+          <RichTextEditor
+            id={`${id}-text`}
+            label="Texto del banner"
+            value={block.text}
+            height={76}
+            onChange={(text) => set('text', text)}
+          />
+        </div>
+        <div className="ca-banner-form__image">
+          <ImageDropzone
+            id={`${id}-image`}
+            folder="blog"
+            value={block.imageUrl}
+            onChange={(url) => set('imageUrl', url)}
+          />
+        </div>
+      </div>
       <ButtonsFields
         id={id}
         max={2}

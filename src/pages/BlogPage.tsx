@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Markdown } from '../components/common/Markdown'
 import { useScrollReveal } from '../hooks/useScrollReveal'
 import { ArticleClosing } from '../components/blog/ArticleClosing'
+import { RelatedPosts } from '../components/blog/RelatedPosts'
 import { CourseArticleBody } from '../components/blog/CourseArticleBody'
 import { CourseArticleHero } from '../components/blog/CourseArticleHero'
 import { getBlogPost, getBlogPosts, type BlogPost } from '../services/blog'
@@ -289,6 +290,7 @@ export function BlogPostPage() {
             </aside>
           )}
           <ArticleClosing />
+          <RelatedPosts post={post} />
         </div>
       </div>
     </article>

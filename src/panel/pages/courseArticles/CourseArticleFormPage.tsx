@@ -337,7 +337,13 @@ export function CourseArticleFormPage() {
     setActiveSection(data.sections.length)
   }
 
-  function removeSection(index: number) {
+  async function removeSection(index: number) {
+    const ok = await confirm({
+      title: 'Eliminar sección',
+      message: `¿Seguro que quieres eliminar la sección ${index + 1} con todo su contenido? Se quitará del artículo al guardar.`,
+      confirmLabel: 'Eliminar sección',
+    })
+    if (!ok) return
     updateData(
       'sections',
       data.sections.filter((_, i) => i !== index),
