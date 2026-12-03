@@ -1,6 +1,11 @@
 import { useState, type ReactNode } from 'react'
-import ReactMarkdown, { type Components, type ExtraProps } from 'react-markdown'
+import ReactMarkdown, {
+  defaultUrlTransform,
+  type Components,
+  type ExtraProps,
+} from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { remarkInlineMarks } from '../../lib/remarkInlineMarks'
 import { ArrowRight, Play } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { getYoutubeId } from '../../lib/youtube'
@@ -16,6 +21,9 @@ const CTA_TITLE = '__cta__'
 
 /**
  * Extra syntax on top of Markdown (raw HTML stays disabled):
+ * - `++texto++` → underlined text; `{size:24}texto{/size}` → text at 24px; `{color:#d32f2f}texto{/color}` →
+ *   coloured text (see
+ *   lib/remarkInlineMarks).
  * - `[[cta: Texto del botón | /url]]` on its own line → call-to-action button. Several on the
  *   same line (separated by spaces) → buttons side by side.
  * - A YouTube URL alone on its own line → embedded player.
@@ -177,10 +185,20 @@ const components: Components = {
   },
 }
 
+// react-markdown blanks any link it does not consider safe, tel: included: let phone links through
+// (e.g. the {telefono} of course articles) and keep its default check for everything else.
+function urlTransform(url: string) {
+  return /^tel:[+\d]+$/i.test(url) ? url : defaultUrlTransform(url)
+}
+
 export function Markdown({ content, className }: MarkdownProps) {
   return (
     <div className={className}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm, remarkInlineMarks]}
+        components={components}
+        urlTransform={urlTransform}
+      >
         {expandShortcodes(content)}
       </ReactMarkdown>
     </div>

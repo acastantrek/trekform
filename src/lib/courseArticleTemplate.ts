@@ -11,8 +11,7 @@ import { phoneForPlace, telHref } from './contactPhones'
  *   {telefono}   the province's phone (or the main line), as a tel: link
  *   {municipios} nearby towns, in bold
  *   {video}      the YouTube player (a section using it is skipped when there is no video)
- * The phone lines of every city and the social icons are NOT part of the text: the public page
- * always appends them at the end.
+ * The social icons are NOT part of the text: the public page always appends them at the end.
  */
 
 export interface ArticleFact {
@@ -21,9 +20,55 @@ export interface ArticleFact {
   value: string
 }
 
+/** Where a promo button points: a preset that follows the article, or any URL. */
+export type PromoLinkKind = 'inscripciones' | 'curso' | 'contacto' | 'telefono' | 'url'
+
+export interface PromoButton {
+  label: string
+  link: PromoLinkKind
+  /** Only for link = 'url'. */
+  url: string
+  style: 'primary' | 'dark' | 'outline'
+}
+
+export type TextAlign = 'left' | 'center' | 'right'
+
+/** A section's content, in order: Markdown text and promotional elements mixed freely. */
+export type SectionBlock =
+  /** `align` is optional: blocks saved before it existed are left-aligned. */
+  | { id: string; type: 'text'; body: string; align?: TextAlign }
+  | {
+      id: string
+      type: 'cta'
+      buttons: PromoButton[]
+      size: 'sm' | 'md' | 'lg'
+      align: 'left' | 'center' | 'right'
+    }
+  | {
+      id: string
+      type: 'banner'
+      badge: string
+      title: string
+      /** Markdown. */
+      text: string
+      imageUrl: string
+      imagePosition: 'left' | 'right'
+      theme: 'accent' | 'dark' | 'light'
+      /** Half-width banners next to each other share a row. */
+      width: 'full' | 'half'
+      buttons: PromoButton[]
+    }
+
+export type PromoBlock = Exclude<SectionBlock, { type: 'text' }>
+
 export interface ArticleSection {
   heading: string
+  /**
+   * The section's text blocks joined. Derived from `blocks` (kept so articles saved before the
+   * blocks existed, and anything reading only the text, keep working).
+   */
   body: string
+  blocks: SectionBlock[]
 }
 
 export interface CourseArticleData {
@@ -48,6 +93,63 @@ export interface CourseArticleData {
 export const PLACEHOLDER_HELP =
   '{tema}, {provincia}, {telefono}, {municipios} y {video} se sustituyen al generar el artículo.'
 
+export function blockId() {
+  return Math.random().toString(36).slice(2, 10)
+}
+
+export function textBlock(body = ''): SectionBlock {
+  return { id: blockId(), type: 'text', body }
+}
+
+/** Starting label of a button for each kind of link. */
+export const PROMO_BUTTON_LABELS: Record<PromoLinkKind, string> = {
+  inscripciones: '¡Inscríbete ahora!',
+  curso: 'Ver el curso',
+  contacto: 'Pide información',
+  telefono: 'Llama al {telefono}',
+  url: 'Más información',
+}
+
+export function newPromoButton(link: PromoLinkKind = 'inscripciones'): PromoButton {
+  return { label: PROMO_BUTTON_LABELS[link], link, url: '', style: 'primary' }
+}
+
+export function newCtaBlock(): SectionBlock {
+  return { id: blockId(), type: 'cta', buttons: [newPromoButton()], size: 'md', align: 'center' }
+}
+
+export function newBannerBlock(): SectionBlock {
+  return {
+    id: blockId(),
+    type: 'banner',
+    badge: 'Plazas limitadas',
+    title: 'Fórmate en {tema} en {provincia}',
+    text: 'Reserva tu plaza en la próxima convocatoria y obtén tu diploma en un solo día.',
+    imageUrl: '',
+    imagePosition: 'right',
+    theme: 'dark',
+    width: 'full',
+    buttons: [newPromoButton()],
+  }
+}
+
+/** A section from its heading and blocks, with `body` derived from the text blocks. */
+export function makeSection(heading: string, blocks: SectionBlock[]): ArticleSection {
+  const body = blocks
+    .flatMap((block) => (block.type === 'text' && block.body.trim() ? [block.body.trim()] : []))
+    .join('\n\n')
+  return { heading, body, blocks }
+}
+
+/** Old sections (heading + body only) become one text block; missing fields get defaults. */
+function parseSection(raw: unknown): ArticleSection {
+  const section = (raw && typeof raw === 'object' ? raw : {}) as Partial<ArticleSection>
+  const heading = typeof section.heading === 'string' ? section.heading : ''
+  if (Array.isArray(section.blocks)) return makeSection(heading, section.blocks)
+  const body = typeof section.body === 'string' ? section.body : ''
+  return makeSection(heading, body ? [textBlock(body)] : [])
+}
+
 /** "Curso de carretillas elevadoras" → "carretillas elevadoras". */
 export function topicFromCourse(course: Pick<Course, 'title' | 'shortTitle'>) {
   const base = (course.shortTitle || course.title).trim()
@@ -67,7 +169,6 @@ export function defaultFacts(course?: Course | null, province = ''): ArticleFact
   return [
     { label: 'Horario', value: ['De 8:00h - 16:00h', duration || 'Un solo día'].join('\n') },
     { label: 'Formato', value: 'Cursos abiertos y a medida\nTeoría + prácticas reales' },
-    { label: 'Tipo', value: '' },
     {
       label: 'Titulación',
       value: course?.accreditationTitle || 'Diploma acreditativo',
@@ -79,6 +180,10 @@ export function defaultFacts(course?: Course | null, province = ''): ArticleFact
 
 /** Example sections, loaded on demand with "Cargar plantilla" in the editor. */
 export function defaultSections(): ArticleSection[] {
+  return templateTexts().map(({ heading, body }) => makeSection(heading, [textBlock(body)]))
+}
+
+function templateTexts(): { heading: string; body: string }[] {
   return [
     {
       heading: '',
@@ -90,7 +195,8 @@ export function defaultSections(): ArticleSection[] {
     },
     {
       heading: 'Vídeo del curso de {tema}',
-      body: 'Descubre en este vídeo cómo es la formación de Trekform. ¡Dale al play!\n\n{video}',
+      // Long enough to fill about 70% of the video's height beside it on desktop.
+      body: 'Descubre en este vídeo cómo es el curso de {tema} en Trekform: verás a nuestros alumnos en las prácticas con maquinaria real, guiados en todo momento por formadores expertos.\n\nUna formación práctica y dinámica, pensada para que salgas preparado para trabajar con seguridad desde el primer día. ¡Dale al play!\n\n{video}',
     },
     {
       heading: '',
@@ -116,15 +222,37 @@ export function defaultSections(): ArticleSection[] {
       heading: '',
       body: 'Impartimos el curso en {provincia} y en municipios cercanos como {municipios}.',
     },
-    {
-      heading: 'Inscríbete al curso de {tema} en {provincia} de forma muy fácil',
-      body: '- Llamando al {telefono}.\n- Rellenando nuestro [formulario de contacto](/contacto).\n- Directamente en nuestra [plataforma de inscripciones](/inscripciones).',
-    },
-    {
-      heading: '',
-      body: 'Todos nuestros cursos los imparten técnicos en prevención de riesgos laborales con amplia experiencia en el sector.',
-    },
   ]
+}
+
+/**
+ * Closing that every course article ends with, whatever its sections: how to enrol and who
+ * teaches. It is not editable per article, so it is not among the template's sections.
+ */
+const FIXED_CLOSING = {
+  heading: 'Inscríbete al curso de {tema} en {provincia} de forma muy fácil',
+  body: '- Llamando al {telefono}\n- Rellenando nuestro [formulario de contacto](/contacto)\n- Directamente en nuestra [plataforma de inscripciones](/inscripciones)',
+  footer:
+    'Todos nuestros cursos los imparten técnicos en prevención de riesgos laborales con amplia experiencia en el sector.',
+}
+
+/** The fixed closing as Markdown, placeholders filled. */
+function fixedClosingMarkdown(data: CourseArticleData) {
+  return [
+    `## ${fill(FIXED_CLOSING.heading, data)}`,
+    fill(FIXED_CLOSING.body, data),
+    fill(FIXED_CLOSING.footer, data),
+  ].join('\n\n')
+}
+
+/**
+ * Whether a section repeats the fixed closing (articles written before it was fixed carried it
+ * as sections): it is left out so the closing shows only once.
+ */
+function isFixedClosingSection(section: ArticleSection, data: CourseArticleData) {
+  const same = (a: string, b: string) => fill(a.trim(), data) === fill(b, data)
+  if (section.heading.trim()) return same(section.heading, FIXED_CLOSING.heading)
+  return same(section.body, FIXED_CLOSING.footer)
 }
 
 export function emptyArticleData(): CourseArticleData {
@@ -154,7 +282,7 @@ export function parseArticleData(raw: unknown): CourseArticleData {
     ...base,
     ...data,
     facts: Array.isArray(data.facts) ? data.facts : base.facts,
-    sections: Array.isArray(data.sections) ? data.sections : base.sections,
+    sections: Array.isArray(data.sections) ? data.sections.map(parseSection) : base.sections,
     keywords: Array.isArray(data.keywords) ? data.keywords : base.keywords,
     hiddenKeywords: Array.isArray(data.hiddenKeywords) ? data.hiddenKeywords : base.hiddenKeywords,
     seoKeywords: Array.isArray(data.seoKeywords) ? data.seoKeywords : base.seoKeywords,
@@ -180,6 +308,10 @@ function formatTowns(towns: string) {
   return `${list.slice(0, -1).join(', ')} y ${list[list.length - 1]}`
 }
 
+function courseHref(data: CourseArticleData) {
+  return data.courseSlug ? `/cursos-trekform/${data.courseSlug}` : '/cursos-trekform'
+}
+
 function fill(text: string, data: CourseArticleData) {
   const phone = phoneForPlace(data.city)
   return (
@@ -187,6 +319,10 @@ function fill(text: string, data: CourseArticleData) {
       .replaceAll('{tema}', data.topic)
       .replaceAll('{provincia}', data.city)
       .replaceAll('{ciudad}', data.city)
+      // Links made in the editor's link menu: to the province's phone and to the course page.
+      .replaceAll('[{telefono}](tel:{telefono})', `[${phone}](${telHref(phone)})`)
+      .replaceAll('](tel:{telefono})', `](${telHref(phone)})`)
+      .replaceAll('](/cursos-trekform/{curso})', `](${courseHref(data)})`)
       .replaceAll('{telefono}', `[${phone}](${telHref(phone)})`)
       .replaceAll('{municipios}', formatTowns(data.towns) || 'su área metropolitana')
       .replaceAll('{video}', data.videoUrl.trim())
@@ -237,11 +373,68 @@ export function registrationsUrl(data: Pick<CourseArticleData, 'courseTitle' | '
   return query ? `/inscripciones?${query}#registration-results` : '/inscripciones'
 }
 
+/** Where a promo button leads, for this article's course and province. */
+export function promoHref(button: PromoButton, data: CourseArticleData) {
+  switch (button.link) {
+    case 'inscripciones':
+      return registrationsUrl(data)
+    case 'curso':
+      return courseHref(data)
+    case 'contacto':
+      return '/contacto'
+    case 'telefono':
+      return telHref(phoneForPlace(data.city))
+    default:
+      return button.url.trim() || '/contacto'
+  }
+}
+
+/** Placeholders filled in a promo's plain text (badge, title, button labels). */
+export function fillPromoText(text: string, data: CourseArticleData) {
+  return fillPlain(text, data)
+}
+
+/** Placeholders filled in a promo's Markdown text. */
+export function fillPromoMarkdown(text: string, data: CourseArticleData) {
+  return fill(text, data)
+}
+
+function promoText(block: SectionBlock) {
+  if (block.type === 'text') return block.body
+  const labels = block.buttons.map((button) => button.label).join(' ')
+  return block.type === 'banner' ? `${block.badge} ${block.title} ${block.text} ${labels}` : labels
+}
+
 /** The sections' visible text (placeholders filled), to check where the keywords appear. */
 export function articleBodyText(data: CourseArticleData) {
-  return data.sections
-    .map((section) => `${fill(section.heading, data)} ${fill(section.body, data)}`)
+  const closing = [FIXED_CLOSING.heading, FIXED_CLOSING.body, FIXED_CLOSING.footer]
+  return [
+    ...data.sections
+      .filter((section) => !isFixedClosingSection(section, data))
+      .flatMap((section) => [section.heading, ...section.blocks.map(promoText)]),
+    ...closing,
+  ]
+    .map((text) => fill(text, data).replace(/\{\/?(?:size|color)(?::[^}]*)?\}/g, ''))
     .join(' ')
+}
+
+/** A promo as plain Markdown, for the copy stored in blog_posts.content. */
+function promoMarkdown(block: PromoBlock, data: CourseArticleData) {
+  const buttons = block.buttons
+    .filter((button) => button.label.trim())
+    .map(
+      (button) => `[[cta: ${fillPlain(button.label.trim(), data)} | ${promoHref(button, data)}]]`,
+    )
+    .join(' ')
+  if (block.type === 'cta') return buttons
+  return [
+    block.badge.trim() ? `**${fillPlain(block.badge.trim(), data)}**` : '',
+    block.title.trim() ? `### ${fillPlain(block.title.trim(), data)}` : '',
+    block.text.trim() ? fill(block.text.trim(), data) : '',
+    buttons,
+  ]
+    .filter(Boolean)
+    .join('\n\n')
 }
 
 export function buildArticleMarkdown(data: CourseArticleData, { withFacts = false } = {}) {
@@ -254,6 +447,50 @@ export function buildArticleMarkdown(data: CourseArticleData, { withFacts = fals
     }
   }
 
+  for (const block of buildArticleBlocks(data)) {
+    if (block.kind === 'markdown') parts.push(block.content)
+    else if (block.kind === 'video')
+      parts.push(...[block.heading && `## ${block.heading}`, block.text, block.url].filter(Boolean))
+    else parts.push(...block.blocks.map((promo) => promoMarkdown(promo, data)).filter(Boolean))
+  }
+
+  return parts.join('\n\n')
+}
+
+export type ArticleBlock =
+  /** `align` only when a text block asks for centre or right alignment. */
+  | { kind: 'markdown'; content: string; align?: TextAlign }
+  /** A section holding {video}: the player and the section's text, rendered side by side. */
+  | { kind: 'video'; url: string; heading: string; text: string; align?: TextAlign }
+  /** Promotional elements in a row of the page (half-width banners side by side share it). */
+  | { kind: 'promos'; blocks: PromoBlock[] }
+
+function sectionHasContent(section: ArticleSection) {
+  return (
+    section.heading.trim() !== '' ||
+    section.blocks.some((block) => block.type !== 'text' || block.body.trim())
+  )
+}
+
+/**
+ * The article body for the public page, in order: the two top CTAs, then each section's heading
+ * and blocks. Text runs become Markdown chunks, promotional elements their own blocks, and the
+ * first section with {video} the player + text in two columns (its promos follow below).
+ */
+export function buildArticleBlocks(data: CourseArticleData): ArticleBlock[] {
+  const blocks: ArticleBlock[] = []
+  let markdown: string[] = []
+  const flush = () => {
+    if (markdown.length) blocks.push({ kind: 'markdown', content: markdown.join('\n\n') })
+    markdown = []
+  }
+  const pushPromo = (promo: PromoBlock) => {
+    flush()
+    const last = blocks[blocks.length - 1]
+    if (last?.kind === 'promos') last.blocks.push(promo)
+    else blocks.push({ kind: 'promos', blocks: [promo] })
+  }
+
   // Both CTAs on one line: Markdown renders them side by side.
   const ctas = [`[[cta: ¡Inscríbete ahora! | ${registrationsUrl(data)}]]`]
   if (data.courseSlug) {
@@ -261,55 +498,48 @@ export function buildArticleMarkdown(data: CourseArticleData, { withFacts = fals
       `[[cta: Curso de ${data.topic} en ${data.city} | /cursos-trekform/${data.courseSlug}]]`,
     )
   }
-  parts.push(ctas.join(' '))
+  markdown.push(ctas.join(' '))
 
-  for (const section of data.sections) {
-    if (!section.body.trim() && !section.heading.trim()) continue
-    if (section.body.includes('{video}') && !data.videoUrl.trim()) continue
-    if (section.heading.trim()) parts.push(`## ${fill(section.heading.trim(), data)}`)
-    if (section.body.trim()) parts.push(fill(section.body.trim(), data))
-  }
-
-  return parts.join('\n\n')
-}
-
-export type ArticleBlock =
-  | { kind: 'markdown'; content: string }
-  /** A section holding {video}: the player and the section's text, rendered side by side. */
-  | { kind: 'video'; url: string; heading: string; text: string }
-
-/**
- * The article body for the public page: the same content as buildArticleMarkdown (without the
- * key facts), split so that the video section can be laid out as video + text in two columns.
- */
-export function buildArticleBlocks(data: CourseArticleData): ArticleBlock[] {
   const videoUrl = data.videoUrl.trim()
-  const videoIndex = videoUrl
-    ? data.sections.findIndex((section) => section.body.includes('{video}'))
-    : -1
-  if (videoIndex === -1) return [{ kind: 'markdown', content: buildArticleMarkdown(data) }]
+  let videoShown = false
+  for (const section of data.sections) {
+    if (!sectionHasContent(section) || isFixedClosingSection(section, data)) continue
+    const hasVideo = section.body.includes('{video}')
+    if (hasVideo && !videoUrl) continue
+    const promos = section.blocks.filter((block): block is PromoBlock => block.type !== 'text')
 
-  const section = data.sections[videoIndex]
-  const before = { ...data, sections: data.sections.slice(0, videoIndex) }
-  // Only the sections after the video: no facts or CTAs again.
-  const after = data.sections
-    .slice(videoIndex + 1)
-    .filter((item) => item.body.trim() || item.heading.trim())
-    .flatMap((item) => [
-      item.heading.trim() ? `## ${fill(item.heading.trim(), data)}` : '',
-      item.body.trim() ? fill(item.body.trim(), data) : '',
-    ])
-    .filter(Boolean)
-    .join('\n\n')
+    if (hasVideo && !videoShown) {
+      videoShown = true
+      flush()
+      // The video's text takes the alignment of the section's first text block.
+      const firstText = section.blocks.find((block) => block.type === 'text')
+      blocks.push({
+        kind: 'video',
+        url: videoUrl,
+        heading: fill(section.heading.trim(), data),
+        text: fill(section.body.replaceAll('{video}', '').trim(), data),
+        align: firstText?.type === 'text' ? firstText.align : undefined,
+      })
+      promos.forEach(pushPromo)
+      continue
+    }
 
-  return [
-    { kind: 'markdown', content: buildArticleMarkdown(before) },
-    {
-      kind: 'video',
-      url: videoUrl,
-      heading: fill(section.heading.trim(), data),
-      text: fill(section.body.replaceAll('{video}', '').trim(), data),
-    },
-    ...(after ? [{ kind: 'markdown' as const, content: after }] : []),
-  ]
+    if (section.heading.trim()) markdown.push(`## ${fill(section.heading.trim(), data)}`)
+    for (const block of section.blocks) {
+      if (block.type !== 'text') pushPromo(block)
+      else if (!block.body.trim()) continue
+      else if (block.align && block.align !== 'left') {
+        // Centred or right-aligned text is a chunk of its own.
+        flush()
+        blocks.push({
+          kind: 'markdown',
+          content: fill(block.body.trim(), data),
+          align: block.align,
+        })
+      } else markdown.push(fill(block.body.trim(), data))
+    }
+  }
+  markdown.push(fixedClosingMarkdown(data))
+  flush()
+  return blocks
 }

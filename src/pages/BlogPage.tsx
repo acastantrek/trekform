@@ -270,7 +270,7 @@ export function BlogPostPage() {
           ) : (
             <Markdown content={post.content} className="blog-article-content" />
           )}
-          {/* Course articles already end with their own enrolment buttons and phone lines. */}
+          {/* Course articles already end with their own enrolment buttons. */}
           {!post.isCourseArticle && (
             <aside className="blog-article-cta">
               <span className="blog-article-cta__icon" aria-hidden="true">
@@ -288,7 +288,7 @@ export function BlogPostPage() {
               </Link>
             </aside>
           )}
-          <ArticleClosing withPhones={post.isCourseArticle} />
+          <ArticleClosing />
         </div>
       </div>
     </article>

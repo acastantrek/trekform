@@ -45,10 +45,12 @@ import {
   defaultSections,
   defaultTitle,
   emptyArticleData,
+  makeSection,
   topicFromCourse,
-  type ArticleSection,
   type CourseArticleData,
+  type SectionBlock,
 } from '../../../lib/courseArticleTemplate'
+import { AddBlockButtons, SectionBlocksEditor } from './SectionBlocksEditor'
 import './CourseArticleFormPage.css'
 
 interface MetaState {
@@ -252,7 +254,10 @@ export function CourseArticleFormPage() {
       // A new article takes the course's duration and accreditation as starting facts.
       facts: isEditing ? prev.facts : defaultFacts(course, prev.city),
     }))
-    if (course?.imageUrl)
+    // A new article always takes the image of the course just picked (none if it has none);
+    // when editing, the course image only fills an empty field.
+    if (!isEditing) setMeta((prev) => ({ ...prev, imageUrl: course?.imageUrl ?? '' }))
+    else if (course?.imageUrl)
       setMeta((prev) => (prev.imageUrl ? prev : { ...prev, imageUrl: course.imageUrl ?? '' }))
   }
 
@@ -293,13 +298,24 @@ export function CourseArticleFormPage() {
     })
   }
 
-  function updateSection(index: number, field: keyof ArticleSection, value: string) {
+  function updateSection(index: number, change: { heading?: string; blocks?: SectionBlock[] }) {
     setData((prev) => ({
       ...prev,
       sections: prev.sections.map((section, i) =>
-        i === index ? { ...section, [field]: value } : section,
+        i === index
+          ? makeSection(change.heading ?? section.heading, change.blocks ?? section.blocks)
+          : section,
       ),
     }))
+  }
+
+  // Adds a block at the end of a section and brings it into view.
+  function appendBlock(index: number, block: SectionBlock) {
+    updateSection(index, { blocks: [...data.sections[index].blocks, block] })
+    window.setTimeout(() => {
+      const blocks = document.querySelectorAll('.ca-section-editor .ca-block')
+      blocks[blocks.length - 1]?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 0)
   }
 
   function moveSection(index: number, offset: number) {
@@ -317,7 +333,7 @@ export function CourseArticleFormPage() {
   }
 
   function addSection() {
-    updateData('sections', [...data.sections, { heading: '', body: '' }])
+    updateData('sections', [...data.sections, makeSection('', [])])
     setActiveSection(data.sections.length)
   }
 
@@ -460,74 +476,7 @@ export function CourseArticleFormPage() {
           >
             <ArrowLeft size={20} strokeWidth={2.4} />
           </Link>
-          <div>
-            <Link to="/panel/articulos-cursos" className="ca-breadcrumb">
-              Artículos de cursos
-            </Link>
-            <h1>{isEditing ? 'Editar artículo de curso' : 'Nuevo artículo de curso'}</h1>
-          </div>
-        </div>
-        {/* Top right, always at hand. The save button submits the form below via its id. */}
-        <div className="ca-header-actions">
-          <button type="button" className="btn btn-preview" onClick={() => setShowPreview(true)}>
-            <Eye size={16} /> Vista previa
-          </button>
-          <button
-            type="submit"
-            form="course-article-form"
-            className="btn btn-secondary"
-            disabled={saving !== null}
-          >
-            <Save size={16} />
-            {saving === 'save'
-              ? 'Guardando…'
-              : isPublished
-                ? 'Guardar cambios'
-                : 'Guardar borrador'}
-          </button>
-          {isPublished ? (
-            // Live: the button shows the status and opens a small menu.
-            <div className="ca-status-menu" ref={statusMenuRef}>
-              <button
-                type="button"
-                className="btn ca-published-btn"
-                aria-haspopup="menu"
-                aria-expanded={statusMenuOpen}
-                disabled={saving !== null}
-                onClick={() => setStatusMenuOpen((open) => !open)}
-              >
-                <Check size={16} />
-                {saving === 'unpublish' ? 'Pasando a borrador…' : 'Publicado'}
-                <ChevronDown size={14} className="ca-published-btn__chevron" />
-              </button>
-              {statusMenuOpen && (
-                <div className="ca-status-menu__list" role="menu">
-                  <a
-                    role="menuitem"
-                    href={`/blog/${slug}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() => setStatusMenuOpen(false)}
-                  >
-                    <ExternalLink size={15} /> Ver en la web
-                  </a>
-                  <button role="menuitem" type="button" onClick={unpublish}>
-                    <FileText size={15} /> Pasar a borrador
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="btn ca-publish-btn"
-              disabled={saving !== null}
-              onClick={() => void save('publish')}
-            >
-              <Send size={16} />
-              {saving === 'publish' ? 'Publicando…' : 'Publicar'}
-            </button>
-          )}
+          <h1>{isEditing ? 'Editar artículo de curso' : 'Nuevo artículo de curso'}</h1>
         </div>
       </div>
 
@@ -543,12 +492,9 @@ export function CourseArticleFormPage() {
       )}
 
       <div className="course-article-layout">
-        <form
-          id="course-article-form"
-          className="form form-wide form-sectioned"
-          onSubmit={handleSubmit}
-          noValidate
-        >
+        {/* Sticky bar: the form tabs and the save/publish buttons, always in view while
+            scrolling. The save button submits the form below via its id. */}
+        <div className="ca-toolbar">
           <div className="course-article-tabs" role="tablist" aria-label="Partes del artículo">
             {TABS.map(({ id: tabId, label }) => {
               const hasError =
@@ -573,7 +519,74 @@ export function CourseArticleFormPage() {
               )
             })}
           </div>
-
+          <div className="ca-header-actions">
+            <button type="button" className="btn btn-preview" onClick={() => setShowPreview(true)}>
+              <Eye size={16} /> Vista previa
+            </button>
+            <button
+              type="submit"
+              form="course-article-form"
+              className="btn btn-secondary"
+              disabled={saving !== null}
+            >
+              <Save size={16} />
+              {saving === 'save'
+                ? 'Guardando…'
+                : isPublished
+                  ? 'Guardar cambios'
+                  : 'Guardar borrador'}
+            </button>
+            {isPublished ? (
+              // Live: the button shows the status and opens a small menu.
+              <div className="ca-status-menu" ref={statusMenuRef}>
+                <button
+                  type="button"
+                  className="btn ca-published-btn"
+                  aria-haspopup="menu"
+                  aria-expanded={statusMenuOpen}
+                  disabled={saving !== null}
+                  onClick={() => setStatusMenuOpen((open) => !open)}
+                >
+                  <Check size={16} />
+                  {saving === 'unpublish' ? 'Pasando a borrador…' : 'Publicado'}
+                  <ChevronDown size={14} className="ca-published-btn__chevron" />
+                </button>
+                {statusMenuOpen && (
+                  <div className="ca-status-menu__list" role="menu">
+                    <a
+                      role="menuitem"
+                      href={`/blog/${slug}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => setStatusMenuOpen(false)}
+                    >
+                      <ExternalLink size={15} /> Ver en la web
+                    </a>
+                    <button role="menuitem" type="button" onClick={unpublish}>
+                      <FileText size={15} /> Pasar a borrador
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="btn ca-publish-btn"
+                disabled={saving !== null}
+                onClick={() => void save('publish')}
+              >
+                <Send size={16} />
+                {saving === 'publish' ? 'Publicando…' : 'Publicar'}
+              </button>
+            )}
+          </div>
+        </div>
+        <form
+          id="course-article-form"
+          className="form form-wide form-sectioned"
+          onSubmit={handleSubmit}
+          noValidate
+        >
           <Section tab="curso" activeTab={activeTab}>
             <div className="form-grid">
               <FormField label="Curso" htmlFor="ca-course" error={fieldError('ca-course')}>
@@ -643,9 +656,7 @@ export function CourseArticleFormPage() {
                     aria-label={`Valor del dato ${index + 1}`}
                     rows={2}
                     value={fact.value}
-                    placeholder={
-                      fact.label === 'Tipo' ? 'Frontal, transpaleta, retráctil y apilador' : 'Valor'
-                    }
+                    placeholder="Valor"
                     onChange={(event) => updateFact(index, 'value', event.target.value)}
                   />
                   <div className="ca-facts__actions">
@@ -708,20 +719,18 @@ export function CourseArticleFormPage() {
                 role="tablist"
                 aria-label="Secciones del artículo"
               >
-                {data.sections.map((section, index) => (
+                {data.sections.map((_, index) => (
                   <button
                     key={index}
                     type="button"
                     role="tab"
                     aria-selected={index === shownSection}
                     className={`ca-sections-nav__tab${index === shownSection ? ' is-active' : ''}`}
-                    title={section.heading || `Sección ${index + 1}`}
                     onClick={() => setActiveSection(index)}
                   >
                     <span className="ca-sections-nav__number">{index + 1}</span>
-                    <span className="ca-sections-nav__label">
-                      {section.heading.trim() || `Sección ${index + 1}`}
-                    </span>
+                    {/* Always "Sección N", whatever the subtitle. */}
+                    <span className="ca-sections-nav__label">Sección {index + 1}</span>
                   </button>
                 ))}
               </div>
@@ -737,8 +746,8 @@ export function CourseArticleFormPage() {
 
             {currentSection ? (
               <div className="ca-section-editor" role="tabpanel">
-                <div className="form-repeater-header">
-                  <strong>Sección {shownSection + 1}</strong>
+                <div className="form-repeater-header ca-section-editor__head">
+                  <AddBlockButtons onAdd={(block) => appendBlock(shownSection, block)} />
                   <div className="row-actions">
                     <button
                       type="button"
@@ -775,22 +784,22 @@ export function CourseArticleFormPage() {
                   <input
                     id={`ca-sec-heading-${shownSection}`}
                     value={currentSection.heading}
-                    onChange={(event) => updateSection(shownSection, 'heading', event.target.value)}
+                    onChange={(event) =>
+                      updateSection(shownSection, { heading: event.target.value })
+                    }
                   />
                 </FormField>
-                <FormField label="Texto (Markdown)" htmlFor={`ca-sec-body-${shownSection}`}>
-                  <textarea
-                    id={`ca-sec-body-${shownSection}`}
-                    rows={10}
-                    value={currentSection.body}
-                    onChange={(event) => updateSection(shownSection, 'body', event.target.value)}
-                  />
-                </FormField>
+                <SectionBlocksEditor
+                  key={shownSection}
+                  idPrefix={`ca-sec-${shownSection}`}
+                  blocks={currentSection.blocks}
+                  onChange={(blocks) => updateSection(shownSection, { blocks })}
+                />
               </div>
             ) : (
               <p className="ca-sections-empty">
-                Todavía no hay secciones. Pulsa <strong>Añadir sección</strong> para crear la
-                primera, o <strong>Cargar plantilla</strong> para partir de los textos de ejemplo.
+                Pulsa <strong>Añadir sección</strong> para crear la primera, o{' '}
+                <strong>Cargar plantilla</strong> para partir de los textos de ejemplo.
               </p>
             )}
           </Section>
@@ -923,7 +932,7 @@ export function CourseArticleFormPage() {
             <div className="blog-article-body">
               <div className="blog-article-main">
                 <CourseArticleBody data={data} />
-                <ArticleClosing withPhones />
+                <ArticleClosing />
               </div>
             </div>
           </article>

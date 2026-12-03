@@ -10,7 +10,7 @@ export interface BlogPost {
   image: string
   category: string
   publishedAt: string
-  /** Written with the panel's course-article editor: the page appends the phone lines. */
+  /** Written with the panel's course-article editor. */
   isCourseArticle: boolean
   /** The editor fields of a course article (null for regular posts). */
   courseArticle: CourseArticleData | null

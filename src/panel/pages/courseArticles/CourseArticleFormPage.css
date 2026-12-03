@@ -75,39 +75,49 @@
   translate: none;
 }
 
-/* Tabs on top of the form: one per part (Curso y provincia, Datos clave, Secciones,
-   Publicación). Only the active part is shown. */
-.panel-app .course-article-tabs {
+/* Sticky bar on top of the form: the tabs on the left, Vista previa / Guardar / Publicar on the
+   right, on one row that stays in view while scrolling. */
+.panel-app .ca-toolbar {
   position: sticky;
+  min-width: 0;
   top: 0;
   z-index: 6;
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
   margin: 0 0 18px;
   padding: 6px;
-  overflow-x: auto;
   border: 1px solid var(--panel-border);
   border-radius: 12px;
   background: #fff;
   box-shadow: 0 6px 18px rgba(28, 34, 48, 0.06);
+}
+/* Tabs: one per part (Curso y provincia, Datos clave, Secciones, Publicación). Only the active
+   part is shown. */
+.panel-app .course-article-tabs {
+  flex: 1 1 auto;
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
   scrollbar-width: none;
 }
 .panel-app .course-article-tab {
   position: relative;
-  /* Equal widths, so no tab resizes when another becomes active. */
-  flex: 1 1 0;
+  /* Compact, sized to their label (the active style keeps the same width). */
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 11px 18px;
+  gap: 6px;
+  padding: 8px 16px;
   /* Each tab is its own box so the four read clearly apart. */
   border: 1px solid var(--panel-border);
   border-radius: 8px;
   background: #f6f5f1;
   color: var(--panel-text-muted);
   font: inherit;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -143,11 +153,39 @@
 }
 /* On narrow screens the panel has a sticky top bar: the tabs stick just under it. */
 @media (max-width: 860px) {
-  .panel-app .course-article-tabs {
+  .panel-app .ca-toolbar {
     top: var(--panel-topbar-height);
   }
-  .panel-app .course-article-tab {
-    padding: 10px 12px;
+}
+/* Too narrow for one row: the buttons move to a second row, the tabs keep the first. */
+@media (max-width: 1279px) {
+  .panel-app .ca-toolbar {
+    flex-wrap: wrap;
+  }
+  .panel-app .course-article-tabs {
+    flex-basis: 100%;
+  }
+  .panel-app .course-article-layout .ca-toolbar .ca-header-actions {
+    margin-left: auto;
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+/* Phones: the three buttons share the second row evenly (labels may wrap). */
+@media (max-width: 600px) {
+  .panel-app .course-article-layout .ca-toolbar .ca-header-actions {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+  .panel-app .ca-toolbar .ca-header-actions > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .panel-app .ca-toolbar .ca-header-actions .btn {
+    width: 100%;
+    justify-content: center;
+    padding: 7px 8px;
+    white-space: normal;
   }
 }
 
@@ -468,22 +506,6 @@
 .panel-app .ca-back:active {
   transform: scale(0.94);
 }
-.panel-app .ca-breadcrumb {
-  display: inline-block;
-  margin-bottom: 2px;
-  color: var(--panel-text-muted);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-decoration: none;
-  text-transform: uppercase;
-}
-.panel-app .ca-breadcrumb:hover {
-  color: var(--panel-text);
-  text-decoration: underline;
-  text-decoration-color: var(--accent);
-  text-underline-offset: 3px;
-}
 @media (prefers-reduced-motion: reduce) {
   .panel-app .ca-back,
   .panel-app .ca-back::after,
@@ -492,12 +514,28 @@
   }
 }
 
-/* "Vista previa" + "Publicar" at the top right of the page header. */
+/* "Vista previa" + "Guardar" + "Publicar" at the right of the sticky bar, compact. */
 .panel-app .ca-header-actions {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
-  align-self: center;
+  gap: 6px;
+}
+/* In the bar: well apart from the tabs, with a thin divider between both groups. */
+.panel-app .ca-toolbar .ca-header-actions {
+  margin-left: 18px;
+  padding-left: 20px;
+  border-left: 1px solid var(--panel-border);
+}
+.panel-app .ca-header-actions .btn {
+  padding: 7px 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.panel-app .ca-header-actions .btn svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
 }
 /* "Publicar": green, the go-live action. */
 .panel-app .ca-publish-btn {
@@ -741,4 +779,562 @@ html:has(.course-article-editor) {
 }
 .panel-app .ca-keywords__restore:hover {
   text-decoration: underline;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Section content as blocks (SectionBlocksEditor): text, CTA buttons and banners, added with
+   the buttons in the section head and reordered with their arrows.
+   --------------------------------------------------------------------------------------------- */
+.panel-app .ca-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.panel-app .ca-section-editor .ca-block textarea {
+  min-height: 0;
+}
+/* Same look as the panel's .form-field inputs, also for those outside a FormField. */
+.panel-app .ca-block textarea,
+.panel-app .ca-block input,
+.panel-app .ca-block select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--panel-text);
+  font-family: inherit;
+}
+.panel-app .ca-block textarea {
+  resize: vertical;
+}
+.panel-app .ca-block textarea:focus,
+.panel-app .ca-block input:focus,
+.panel-app .ca-block select:focus {
+  outline: 2px solid var(--orange);
+  outline-offset: 1px;
+}
+.panel-app .ca-block select:disabled {
+  opacity: 0.55;
+}
+.panel-app .ca-block {
+  border: 1px solid var(--panel-border);
+  border-left: 4px solid #d6d3cb;
+  border-radius: 10px;
+  background: #fff;
+  padding: 10px 14px 14px;
+}
+.panel-app .ca-block--cta {
+  border-left-color: var(--accent);
+}
+.panel-app .ca-block--banner {
+  border-left-color: var(--navy);
+}
+.panel-app .ca-block__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.panel-app .ca-block__type {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--panel-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.panel-app .ca-block--cta .ca-block__type svg {
+  color: #b8790b;
+}
+.panel-app .ca-block__actions {
+  display: flex;
+  gap: 2px;
+}
+.panel-app .ca-block__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.panel-app .ca-block__fields .form-field {
+  margin: 0;
+}
+.panel-app .ca-block__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.panel-app .ca-block__row--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Alignment picker: three icon buttons joined together. */
+.panel-app .ca-segmented {
+  display: inline-flex;
+  width: max-content;
+  overflow: hidden;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+.panel-app .ca-segmented button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 38px;
+  border: 0;
+  background: #fff;
+  color: var(--panel-text-muted);
+  cursor: pointer;
+}
+.panel-app .ca-segmented button + button {
+  border-left: 1px solid var(--panel-border);
+}
+.panel-app .ca-segmented button.is-active {
+  background: var(--accent);
+  color: var(--navy);
+}
+/* Smaller version, in the tools row above a text block. */
+.panel-app .ca-segmented--compact button {
+  width: 30px;
+  height: 26px;
+}
+
+/* Buttons of a CTA block or banner: text, link, style and delete on one row. */
+.panel-app .ca-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #faf9f6;
+}
+.panel-app .ca-buttons__title {
+  color: var(--panel-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.panel-app .ca-buttons__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 0.8fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.panel-app .ca-buttons__url {
+  grid-column: 1 / -2;
+}
+.panel-app .ca-buttons__add {
+  align-self: flex-start;
+}
+
+@media (max-width: 760px) {
+  .panel-app .ca-block__row,
+  .panel-app .ca-block__row--3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panel-app .ca-buttons__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .panel-app .ca-buttons__row select,
+  .panel-app .ca-buttons__url {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Section head row: the add buttons, then the section's order/delete buttons on the right. */
+.panel-app .ca-section-editor__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.panel-app .ca-section-editor__head > .row-actions {
+  margin-left: auto;
+}
+.panel-app .ca-add-blocks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.panel-app .ca-add-blocks__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px 7px 10px;
+  border: 1.5px dashed #cfcbc1;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--panel-text);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+.panel-app .ca-add-blocks__btn svg:first-child {
+  color: var(--panel-text-muted);
+}
+.panel-app .ca-add-blocks__btn--cta svg:nth-child(2) {
+  color: #b8790b;
+}
+.panel-app .ca-add-blocks__btn:hover,
+.panel-app .ca-add-blocks__btn:focus-visible {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--navy);
+}
+.panel-app .ca-add-blocks__btn:hover svg,
+.panel-app .ca-add-blocks__btn:focus-visible svg {
+  color: var(--navy);
+}
+
+/* Tools above a Markdown textarea: bold / italic / underline, then (text blocks) alignment. */
+.panel-app .ca-text-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.panel-app .ca-text-tools__divider {
+  width: 1px;
+  height: 20px;
+  background: var(--panel-border);
+}
+.panel-app .ca-format {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+.panel-app .ca-format button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: #fff;
+  color: var(--panel-text);
+  cursor: pointer;
+}
+.panel-app .ca-format button + button {
+  border-left: 1px solid var(--panel-border);
+}
+.panel-app .ca-format button:hover,
+.panel-app .ca-format button:focus-visible {
+  background: var(--accent);
+  color: var(--navy);
+}
+
+/* Visual text editor (RichTextEditor): the text looks as on the web, inside a field frame. */
+.panel-app .ca-rich__frame {
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: #fff;
+}
+.panel-app .ca-rich__frame:focus-within {
+  outline: 2px solid var(--orange);
+  outline-offset: 1px;
+}
+.panel-app .ca-rich__content {
+  padding: 12px 16px;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+/* Same text size as on the web (18px), so the font sizes chosen read true; tighter spacing. */
+.panel-app .ca-rich__content.blog-article-content > :is(p, ul, ol) {
+  margin: 0 0 12px;
+  font-size: 18px;
+  line-height: 1.7;
+}
+.panel-app .ca-rich__content.blog-article-content > :last-child {
+  margin-bottom: 0;
+}
+.panel-app .ca-rich__content a {
+  cursor: text;
+}
+/* Link pills as on the course articles. */
+.panel-app .ca-rich__content a {
+  padding: 1px 10px;
+  border: 1px solid rgba(255, 182, 6, 0.6);
+  border-radius: 999px;
+  background: rgba(255, 182, 6, 0.16);
+  color: var(--navy);
+  font-weight: 700;
+  text-decoration: none;
+}
+.panel-app .ca-format button.is-active {
+  background: var(--accent);
+  color: var(--navy);
+}
+
+/* Word-like font size control in the text editor's toolbar: A- [ 18 ] A+. */
+.panel-app .ca-size {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  overflow: hidden;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: #fff;
+}
+.panel-app .ca-size button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--panel-text);
+  cursor: pointer;
+}
+.panel-app .ca-size button:hover:not(:disabled),
+.panel-app .ca-size button:focus-visible {
+  background: var(--accent);
+  color: var(--navy);
+}
+.panel-app .ca-size button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.panel-app .ca-size input {
+  width: 52px;
+  height: 100%;
+  padding: 0 4px;
+  border: 0;
+  border-inline: 1px solid var(--panel-border);
+  background: transparent;
+  color: var(--panel-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+.panel-app .ca-size input:focus {
+  outline: 2px solid var(--orange);
+  outline-offset: -2px;
+}
+
+/* Text colour: an "A" underlined with the current colour, and a small swatch menu. */
+.panel-app .ca-color {
+  position: relative;
+}
+.panel-app .ca-color__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  padding: 0 6px 0 9px;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--panel-text);
+  cursor: pointer;
+}
+.panel-app .ca-color__toggle:hover,
+.panel-app .ca-color__toggle[aria-expanded='true'] {
+  border-color: var(--orange);
+}
+.panel-app .ca-color__letter {
+  position: relative;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+.panel-app .ca-color__bar {
+  position: absolute;
+  left: 8px;
+  bottom: 4px;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+}
+.panel-app .ca-color__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  display: grid;
+  gap: 10px;
+  width: 196px;
+  padding: 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+}
+.panel-app .ca-color__swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.panel-app .ca-color__swatch {
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--panel-border);
+  cursor: pointer;
+}
+.panel-app .ca-color__swatch:hover,
+.panel-app .ca-color__swatch.is-active {
+  box-shadow: 0 0 0 2px var(--navy);
+}
+.panel-app .ca-color__auto,
+.panel-app .ca-color__custom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--panel-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.panel-app .ca-color__auto:hover,
+.panel-app .ca-color__custom:hover {
+  background: var(--accent-soft);
+}
+.panel-app .ca-color__auto .ca-color__swatch {
+  width: 18px;
+  border-width: 1px;
+}
+.panel-app .ca-color__custom input {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* Link button and its menu (address, shortcuts, remove). */
+.panel-app .ca-link {
+  position: relative;
+}
+.panel-app .ca-link__toggle {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--panel-text);
+  cursor: pointer;
+}
+.panel-app .ca-link__toggle:hover,
+.panel-app .ca-link__toggle[aria-expanded='true'] {
+  border-color: var(--orange);
+}
+.panel-app .ca-link__toggle.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--navy);
+}
+.panel-app .ca-link__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  display: grid;
+  gap: 10px;
+  width: 300px;
+  padding: 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+}
+.panel-app .ca-link__current,
+.panel-app .ca-link__hint {
+  margin: 0;
+  color: var(--panel-text-muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.panel-app .ca-link__current strong {
+  color: var(--panel-text);
+}
+.panel-app .ca-link__shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.panel-app .ca-link__shortcuts button {
+  padding: 5px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--panel-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.panel-app .ca-link__shortcuts button:hover,
+.panel-app .ca-link__shortcuts button.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--navy);
+}
+.panel-app .ca-link__form {
+  display: flex;
+  gap: 6px;
+}
+.panel-app .ca-link__form input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+}
+.panel-app .ca-link__form input:focus {
+  border-color: var(--orange);
+  outline: none;
+}
+.panel-app .ca-link__form button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.panel-app .ca-link__form button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.panel-app .ca-link__remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: #c62828;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
 }
