@@ -1,13 +1,12 @@
 import { Markdown } from '@tiptap/markdown'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
-import { Mark } from '@tiptap/core'
+import { Extension, Mark } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
 import {
-  AArrowDown,
-  AArrowUp,
   Bold,
   ChevronDown,
+  ImagePlus,
   Link2,
   Italic,
   List,
@@ -17,6 +16,9 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { TEXT_BASE_SIZE } from '../../lib/remarkInlineMarks'
+import '../../components/common/Markdown.css'
+import { ImageDropzone } from './ImageDropzone'
+import { InlineImage } from './InlineImage'
 
 /**
  * Underline stored as `++texto++` (the site's own Markdown syntax, see lib/remarkInlineMarks),
@@ -42,6 +44,40 @@ const MarkdownUnderline = Underline.extend({
         tokens: lexer.inlineTokens(match[1]),
       }
     },
+  },
+})
+
+/**
+ * Enter goes to the next line (a line break in the same paragraph), so text never jumps by a
+ * paragraph gap; a second Enter right after it starts a new paragraph instead. Lists keep their
+ * usual Enter (a new item).
+ */
+const EnterAsLineBreak = Extension.create({
+  name: 'enterAsLineBreak',
+  priority: 1000,
+  addKeyboardShortcuts() {
+    return {
+      Enter: ({ editor }) => {
+        const { selection } = editor.state
+        const { $from } = selection
+        if (!selection.empty || $from.parent.type.name !== 'paragraph') return false
+        if ($from.depth > 1 && $from.node(-1).type.name === 'listItem') return false
+        // An empty paragraph: the usual Enter.
+        if ($from.parent.content.size === 0) return false
+        const before = $from.nodeBefore
+        if (before?.type.name === 'hardBreak') {
+          return editor
+            .chain()
+            .command(({ tr }) => {
+              tr.delete($from.pos - before.nodeSize, $from.pos)
+              return true
+            })
+            .splitBlock()
+            .run()
+        }
+        return editor.commands.setHardBreak()
+      },
+    }
   },
 })
 
@@ -103,8 +139,8 @@ const FontSize = Mark.create({
 })
 
 /**
- * Word-like font size control: shrink / grow buttons around a number box with a list of the
- * usual sizes. The number applies on Enter, on leaving the box or on picking from the list.
+ * Word-like font size box: type a number (applies on Enter or on leaving the box) or open the
+ * list of the usual sizes with the arrow and pick one.
  */
 function FontSizeControl({
   size,
@@ -115,80 +151,102 @@ function FontSizeControl({
 }) {
   const [draft, setDraft] = useState(String(size))
   const [editing, setEditing] = useState(false)
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+  const close = useCallback(() => setOpen(false), [])
+  useDismiss(open, close, rootRef)
   const shown = editing ? draft : String(size)
+
+  // The current size scrolled into view when the list opens.
+  useEffect(() => {
+    if (!open) return
+    listRef.current
+      ?.querySelector<HTMLElement>('[aria-selected="true"]')
+      ?.scrollIntoView({ block: 'center' })
+  }, [open])
 
   const apply = (raw: string, focusEditor: boolean) => {
     const value = Math.round(Number(raw.replace(',', '.')))
     if (!Number.isFinite(value) || value <= 0) return
     onApply(Math.min(MAX_SIZE, Math.max(MIN_SIZE, value)), focusEditor)
   }
-  const step = (direction: 1 | -1) => {
-    const next =
-      direction === 1
-        ? (FONT_SIZES.find((option) => option > size) ?? MAX_SIZE)
-        : ([...FONT_SIZES].reverse().find((option) => option < size) ?? MIN_SIZE)
-    onApply(next, true)
+  const pick = (option: number) => {
+    setEditing(false)
+    setOpen(false)
+    onApply(option, true)
   }
 
   return (
-    <div className="ca-size" role="group" aria-label="Tamaño de la letra">
-      <button
-        type="button"
-        title="Reducir tamaño"
-        aria-label="Reducir tamaño"
-        disabled={size <= MIN_SIZE}
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => step(-1)}
-      >
-        <AArrowDown size={16} />
-      </button>
+    <div className="ca-size" ref={rootRef}>
       <input
         type="text"
         inputMode="numeric"
-        list="ca-font-sizes"
         aria-label="Tamaño de la letra (px)"
         title="Tamaño de la letra"
+        role="combobox"
+        aria-expanded={open}
+        aria-controls="ca-font-size-list"
         value={shown}
         onFocus={(event) => {
           setDraft(String(size))
           setEditing(true)
           event.currentTarget.select()
         }}
-        onChange={(event) => {
-          const value = event.target.value
-          setDraft(value)
-          // Picking a size from the list applies it at once (typing "1" then "16" too).
-          if (FONT_SIZES.includes(Number(value))) apply(value, false)
-        }}
+        onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Enter') {
             event.preventDefault()
             apply(draft, true)
             setEditing(false)
+            setOpen(false)
           } else if (event.key === 'Escape') {
             setEditing(false)
+            setOpen(false)
+          } else if (event.key === 'ArrowDown') {
+            event.preventDefault()
+            setOpen(true)
           }
         }}
         onBlur={() => {
-          if (editing) apply(draft, false)
+          if (editing && draft !== String(size)) apply(draft, false)
           setEditing(false)
         }}
       />
-      <datalist id="ca-font-sizes">
-        {FONT_SIZES.map((option) => (
-          <option key={option} value={option} />
-        ))}
-      </datalist>
       <button
         type="button"
-        title="Aumentar tamaño"
-        aria-label="Aumentar tamaño"
-        disabled={size >= MAX_SIZE}
+        className="ca-size__toggle"
+        aria-label="Elegir tamaño de la letra"
+        title="Elegir tamaño de la letra"
+        aria-expanded={open}
+        tabIndex={-1}
         onMouseDown={(event) => event.preventDefault()}
-        onClick={() => step(1)}
+        onClick={() => setOpen((value) => !value)}
       >
-        <AArrowUp size={16} />
+        <ChevronDown size={14} />
       </button>
+      {open && (
+        <ul
+          className="ca-size__list"
+          id="ca-font-size-list"
+          role="listbox"
+          aria-label="Tamaños de letra"
+          ref={listRef}
+        >
+          {FONT_SIZES.map((option) => (
+            <li
+              key={option}
+              role="option"
+              aria-selected={option === size}
+              className={option === size ? 'is-active' : ''}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => pick(option)}
+            >
+              {option}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
@@ -481,14 +539,72 @@ function LinkControl({
 }
 
 /**
+ * Toolbar button that inserts an image at the cursor: upload one (drag it or pick it) or paste
+ * its URL, then "Insertar". It goes in at half width with the text beside it; the bar shown on
+ * the selected image changes that afterwards.
+ */
+function InsertImageControl({ onInsert }: { onInsert: (src: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const [url, setUrl] = useState('')
+  const rootRef = useRef<HTMLDivElement>(null)
+  const close = useCallback(() => setOpen(false), [])
+  useDismiss(open, close, rootRef)
+
+  const insert = () => {
+    if (!url.trim()) return
+    onInsert(url.trim())
+    setUrl('')
+    setOpen(false)
+  }
+
+  return (
+    <div className="ca-link ca-insert-image" ref={rootRef}>
+      <button
+        type="button"
+        title="Insertar imagen"
+        aria-label="Insertar imagen"
+        aria-haspopup="true"
+        aria-expanded={open}
+        className="ca-link__toggle"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <ImagePlus size={15} strokeWidth={2.2} />
+      </button>
+      {open && (
+        <div
+          className="ca-link__menu ca-insert-image__menu"
+          role="dialog"
+          aria-label="Insertar imagen"
+        >
+          <p className="ca-link__hint">
+            Se inserta donde está el cursor. Luego arrástrala: queda a la izquierda, centrada o a la
+            derecha según dónde la sueltes.
+          </p>
+          <ImageDropzone id="ca-insert-image-url" folder="blog" value={url} onChange={setUrl} />
+          <div className="ca-link__form">
+            <button type="button" disabled={!url.trim()} onClick={insert}>
+              Insertar
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
  * The toolbar gives the focus back to the text without scrolling to the cursor, so applying a
  * format never moves the page.
  */
 const NO_SCROLL = { scrollIntoView: false }
 
+/** Tallest a text box with images grows before it scrolls inside. */
+const IMAGES_MAX_HEIGHT = 720
+
 /**
  * Visual editor for a Markdown text: the author sees the text formatted as on the web (bold,
- * italics, underline, font size, colour, links, lists) and the value stays Markdown, so nothing changes in what is
+ * italics, underline, font size, colour, links, lists, images) and the value stays Markdown, so nothing changes in what is
  * stored or how the public page renders it. Ctrl+B / Ctrl+I / Ctrl+U work as in any editor.
  */
 export function RichTextEditor({
@@ -498,6 +614,7 @@ export function RichTextEditor({
   label,
   align = 'left',
   height = 220,
+  images = false,
   tools,
   toolbarStart,
   toolbarEnd,
@@ -507,8 +624,13 @@ export function RichTextEditor({
   onChange: (value: string) => void
   label: string
   align?: 'left' | 'center' | 'right'
-  /** Fixed height (px): the text scrolls inside, so formatting never moves the page. */
+  /**
+   * Fixed height (px): the text scrolls inside, so formatting never moves the page. With
+   * `images` it is the minimum height instead.
+   */
   height?: number
+  /** Offer the "insert image" button (images inside the text, as in Word). */
+  images?: boolean
   /** Extra controls shown after the format buttons (e.g. the alignment picker). */
   tools?: ReactNode
   /** Shown at the start / the far end of the toolbar row (e.g. the block's name and actions). */
@@ -527,9 +649,11 @@ export function RichTextEditor({
         strike: false,
         link: { openOnClick: false, autolink: true },
       }),
+      EnterAsLineBreak,
       MarkdownUnderline,
       FontSize,
       TextColor,
+      InlineImage,
       Markdown,
     ],
     content: value,
@@ -541,7 +665,11 @@ export function RichTextEditor({
         'aria-multiline': 'true',
         role: 'textbox',
         class: 'blog-article-content ca-rich__content',
-        style: `height:${height}px`,
+        // With images the box grows with its content (up to a cap), so a picture and its bar
+        // are seen whole; otherwise it keeps its fixed height.
+        style: images
+          ? `min-height:${height}px;max-height:${IMAGES_MAX_HEIGHT}px`
+          : `height:${height}px`,
       },
     },
     onUpdate: ({ editor: current }) => onChange(current.getMarkdown()),
@@ -637,6 +765,13 @@ export function RichTextEditor({
   const removeLink = () =>
     editor?.chain().focus(null, NO_SCROLL).extendMarkRange('link').unsetLink().run()
 
+  const insertImage = (src: string) =>
+    editor
+      ?.chain()
+      .focus(null, NO_SCROLL)
+      .insertContent({ type: 'inlineImage', attrs: { src } })
+      .run()
+
   return (
     <div className="ca-rich">
       <div className="ca-text-tools">
@@ -670,6 +805,7 @@ export function RichTextEditor({
           onApply={setLink}
           onRemove={removeLink}
         />
+        {images && <InsertImageControl onInsert={insertImage} />}
         <div className="ca-format" role="toolbar" aria-label="Listas">
           {buttons.slice(3).map(({ key, label: buttonLabel, Icon, run }) => (
             <button

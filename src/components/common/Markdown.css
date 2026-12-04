@@ -9,6 +9,54 @@
   border-radius: 12px;
 }
 
+/* Image placed in a text with the panel's visual editor (lib/inlineImage): its width is set
+   inline as a percentage of the text column; `wrap-*` floats it with the text beside it. */
+.md-figure {
+  display: block;
+  clear: both;
+  margin: 28px 0;
+}
+.md-figure--center {
+  margin-inline: auto;
+}
+.md-figure--right {
+  margin-left: auto;
+}
+.md-figure--wrap-left,
+.md-figure--wrap-right {
+  clear: none;
+}
+.md-figure--wrap-left {
+  float: left;
+  margin: 4px 28px 16px 0;
+}
+.md-figure--wrap-right {
+  float: right;
+  margin: 4px 0 16px 28px;
+}
+.md-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+.md-figure__caption {
+  display: block;
+  margin-top: 8px;
+  color: #666;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+@media (max-width: 620px) {
+  /* On phones the text column is too narrow to share: every image takes the full width. */
+  .md-figure {
+    float: none;
+    width: 100% !important;
+    margin: 20px 0;
+  }
+}
+
 /* YouTube: 16:9 poster that swaps to the player on click */
 .md-video {
   position: relative;

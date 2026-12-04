@@ -1,12 +1,13 @@
 import { buildArticleBlocks, type CourseArticleData } from '../../lib/courseArticleTemplate'
 import { Markdown } from '../common/Markdown'
+import { ArticleImage } from './ArticleImage'
 import { ArticlePromos } from './ArticlePromos'
 import { CourseArticleFacts } from './CourseArticleFacts'
 
 /**
  * Body of a course article, built from the editor data: key-fact cards, then the text, with the
  * video section (when there is a video) as the player on one half and its text on the other, and
- * the promotional elements (CTA buttons, banners) where they were placed.
+ * the promotional elements (CTA buttons, banners) and images where they were placed.
  * Shared by the public article page and the panel's preview.
  */
 export function CourseArticleBody({ data }: { data: CourseArticleData }) {
@@ -19,9 +20,18 @@ export function CourseArticleBody({ data }: { data: CourseArticleData }) {
             <Markdown
               key={index}
               content={block.content}
-              className={`blog-article-content${block.align ? ` is-align-${block.align}` : ''}`}
+              className={[
+                'blog-article-content',
+                block.align ? `is-align-${block.align}` : '',
+                block.closing ? 'blog-article-content--closing' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
             />
           )
+        }
+        if (block.kind === 'image') {
+          return <ArticleImage key={index} block={block.image} data={data} />
         }
         if (block.kind === 'promos') {
           return <ArticlePromos key={index} blocks={block.blocks} data={data} />

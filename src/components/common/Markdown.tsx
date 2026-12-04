@@ -6,6 +6,7 @@ import ReactMarkdown, {
 } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { remarkInlineMarks } from '../../lib/remarkInlineMarks'
+import { parseImageTitle } from '../../lib/inlineImage'
 import { ArrowRight, Play } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { getYoutubeId } from '../../lib/youtube'
@@ -27,6 +28,8 @@ const CTA_TITLE = '__cta__'
  * - `[[cta: Texto del botón | /url]]` on its own line → call-to-action button. Several on the
  *   same line (separated by spaces) → buttons side by side.
  * - A YouTube URL alone on its own line → embedded player.
+ * - `![alt](url "img:60|wrap-left|Pie")` → image at 60% width, floated left with the text beside it
+ *   (written by the panel's visual editor, see lib/inlineImage).
  */
 const CTA_SHORTCODE = /\[\[\s*cta\s*:\s*([^|\]\n]+?)\s*\|\s*([^\]\s]+)\s*\]\]/gi
 
@@ -173,15 +176,23 @@ const components: Components = {
       </SmartLink>
     )
   },
-  img({ src, alt }) {
-    return (
-      <img
-        className="md-image"
-        src={typeof src === 'string' ? src : ''}
-        alt={alt ?? ''}
-        loading="lazy"
-      />
-    )
+  img({ src, alt, title }) {
+    const url = typeof src === 'string' ? src : ''
+    // An image placed in the panel's visual editor carries its width, position and caption in
+    // the title (see lib/inlineImage). Spans, not <figure>: it sits inside a paragraph.
+    const layout = parseImageTitle(title)
+    if (layout) {
+      return (
+        <span
+          className={`md-figure md-figure--${layout.position}`}
+          style={{ width: `${layout.width}%` }}
+        >
+          <img src={url} alt={alt ?? ''} loading="lazy" />
+          {layout.caption && <span className="md-figure__caption">{layout.caption}</span>}
+        </span>
+      )
+    }
+    return <img className="md-image" src={url} alt={alt ?? ''} loading="lazy" />
   },
 }
 

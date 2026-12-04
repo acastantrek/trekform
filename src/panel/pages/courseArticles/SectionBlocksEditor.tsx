@@ -6,6 +6,7 @@ import {
   ArrowDown,
   ArrowUp,
   GalleryHorizontal,
+  Image as ImageIcon,
   MousePointerClick,
   Plus,
   Trash2,
@@ -16,8 +17,11 @@ import { ImageDropzone } from '../../components/ImageDropzone'
 import {
   newBannerBlock,
   newCtaBlock,
+  newImageBlock,
   newPromoButton,
   PROMO_BUTTON_LABELS,
+  imageSide,
+  MAX_WIDTH_WITH_TEXT,
   textBlock,
   type PromoButton,
   type PromoLinkKind,
@@ -25,11 +29,13 @@ import {
   type TextAlign,
 } from '../../../lib/courseArticleTemplate'
 import { RichTextEditor } from '../../components/RichTextEditor'
+import { clampImageWidth, IMAGE_MAX_WIDTH, IMAGE_MIN_WIDTH } from '../../../lib/inlineImage'
 
 const BLOCK_TYPES = [
   { type: 'text', label: 'Texto', Icon: Type, create: () => textBlock() },
   { type: 'cta', label: 'Botones CTA', Icon: MousePointerClick, create: newCtaBlock },
   { type: 'banner', label: 'Banner promocional', Icon: GalleryHorizontal, create: newBannerBlock },
+  { type: 'image', label: 'Imagen', Icon: ImageIcon, create: newImageBlock },
 ] as const
 
 const LINK_OPTIONS: { value: PromoLinkKind; label: string }[] = [
@@ -49,8 +55,8 @@ const STYLE_OPTIONS: { value: PromoButton['style']; label: string }[] = [
 type BlockOf<T extends SectionBlock['type']> = Extract<SectionBlock, { type: T }>
 
 /**
- * The content of one article section as an ordered list of blocks: Markdown text, CTA buttons
- * and promotional banners. New blocks are added at the end (AddBlockButtons), then reordered.
+ * The content of one article section as an ordered list of blocks: Markdown text, CTA buttons,
+ * promotional banners and images. New blocks are added at the end (AddBlockButtons), then reordered.
  */
 export function SectionBlocksEditor({
   idPrefix,
@@ -122,7 +128,7 @@ export function SectionBlocksEditor({
         return (
           <div key={block.id} className="ca-blocks__item">
             <div className={`ca-block ca-block--${block.type}`}>
-              {/* Text and banner blocks carry their name and actions in their own top row. */}
+              {/* Text, banner and image blocks carry their name and actions in their own top row. */}
               {block.type === 'cta' && (
                 <div className="ca-block__head">
                   {typeLabel}
@@ -140,6 +146,15 @@ export function SectionBlocksEditor({
               )}
               {block.type === 'cta' && (
                 <CtaFields id={id} block={block} onChange={(next) => update(index, next)} />
+              )}
+              {block.type === 'image' && (
+                <ImageFields
+                  id={id}
+                  block={block}
+                  start={typeLabel}
+                  end={actions}
+                  onChange={(next) => update(index, next)}
+                />
               )}
               {block.type === 'banner' && (
                 <BannerFields
@@ -246,6 +261,7 @@ function TextFields({
     <RichTextEditor
       id={id}
       label="Texto"
+      images
       value={block.body}
       align={block.align ?? 'left'}
       onChange={(body) => onChange({ ...block, body })}
@@ -412,6 +428,115 @@ function BannerFields({
         buttons={block.buttons}
         onChange={(buttons) => set('buttons', buttons)}
       />
+    </div>
+  )
+}
+
+/**
+ * Image form: one bar with the block's name, the position (left / centre / right) and the width
+ * (slider, % of the text column) and its move / delete buttons; then the image beside its
+ * alternative text and caption; then, for an image on a side, the text shown beside it.
+ */
+function ImageFields({
+  id,
+  block,
+  start,
+  end,
+  onChange,
+}: {
+  id: string
+  block: BlockOf<'image'>
+  start: ReactNode
+  end: ReactNode
+  onChange: (block: BlockOf<'image'>) => void
+}) {
+  const set = <K extends keyof BlockOf<'image'>>(key: K, value: BlockOf<'image'>[K]) =>
+    onChange({ ...block, [key]: value })
+  const side = imageSide(block)
+  return (
+    <div className="ca-banner-form ca-image-form">
+      <div className="ca-banner-form__bar">
+        {start}
+        <span className="ca-text-tools__divider" aria-hidden="true" />
+        <AlignPicker
+          id={`${id}-position`}
+          compact
+          label="Posición de la imagen"
+          value={side}
+          onChange={(next) => set('position', next)}
+        />
+        <label className="ca-image-form__width" title="Ancho respecto a la columna de texto">
+          Tamaño
+          <input
+            id={`${id}-width`}
+            type="range"
+            min={IMAGE_MIN_WIDTH}
+            max={IMAGE_MAX_WIDTH}
+            step={5}
+            value={block.width}
+            onChange={(event) => set('width', Number(event.target.value))}
+          />
+          <output htmlFor={`${id}-width`}>{block.width}%</output>
+        </label>
+        <div className="ca-text-tools__end">{end}</div>
+      </div>
+      <div className="ca-banner-form__body">
+        <div className="ca-banner-form__main">
+          <input
+            id={`${id}-alt`}
+            aria-label="Texto alternativo"
+            value={block.alt}
+            placeholder="Texto alternativo: qué se ve en la imagen (para Google y lectores de pantalla)"
+            onChange={(event) => set('alt', event.target.value)}
+          />
+          <input
+            id={`${id}-caption`}
+            aria-label="Pie de foto (opcional)"
+            value={block.caption}
+            placeholder="Pie de foto (opcional)"
+            onChange={(event) => set('caption', event.target.value)}
+          />
+        </div>
+        <div className="ca-banner-form__image">
+          <ImageDropzone
+            id={`${id}-image`}
+            folder="blog"
+            value={block.imageUrl}
+            onChange={(url) => set('imageUrl', url)}
+          />
+        </div>
+      </div>
+      {/* A text beside the image only when it sits on a side; a centred image stands alone. */}
+      {side === 'center' ? (
+        <p className="ca-image-form__hint">
+          Centrada, la imagen va sola. Ponla a la izquierda o a la derecha para escribir un texto a
+          su lado.
+        </p>
+      ) : (
+        <div className="ca-image-form__text">
+          <span className="ca-buttons__title">
+            Texto a la {side === 'left' ? 'derecha' : 'izquierda'} de la imagen (opcional)
+          </span>
+          {/* Laid out as on the web: the image at its width on its side and the text in the rest
+              of the row, so lines wrap before reaching the image. */}
+          <div className={`ca-image-form__split ca-image-form__split--${side}`}>
+            {block.imageUrl.trim() && (
+              <img
+                src={block.imageUrl}
+                alt=""
+                style={{ width: `${Math.min(clampImageWidth(block.width), MAX_WIDTH_WITH_TEXT)}%` }}
+              />
+            )}
+            <RichTextEditor
+              id={`${id}-text`}
+              label="Texto al lado de la imagen"
+              value={block.text ?? ''}
+              height={120}
+              onChange={(text) => set('text', text)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   )
 }

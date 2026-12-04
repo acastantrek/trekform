@@ -74,26 +74,6 @@ export function RelatedPosts({ post }: { post: BlogPost }) {
     <section className="related-posts" aria-labelledby="related-posts-title">
       <div className="related-posts__head">
         <h2 id="related-posts-title">Otras noticias relacionadas</h2>
-        {(canScroll.back || canScroll.forward) && (
-          <div className="related-posts__arrows">
-            <button
-              type="button"
-              aria-label="Anteriores"
-              disabled={!canScroll.back}
-              onClick={() => scrollBy(-1)}
-            >
-              <ArrowLeft size={18} />
-            </button>
-            <button
-              type="button"
-              aria-label="Siguientes"
-              disabled={!canScroll.forward}
-              onClick={() => scrollBy(1)}
-            >
-              <ArrowRight size={18} />
-            </button>
-          </div>
-        )}
       </div>
       <div className="related-posts__track" ref={trackRef} onScroll={updateArrows}>
         {related.map((other) => (
@@ -111,6 +91,27 @@ export function RelatedPosts({ post }: { post: BlogPost }) {
           </Link>
         ))}
       </div>
+      {/* Arrows under the cards, centred. */}
+      {(canScroll.back || canScroll.forward) && (
+        <div className="related-posts__arrows">
+          <button
+            type="button"
+            aria-label="Anteriores"
+            disabled={!canScroll.back}
+            onClick={() => scrollBy(-1)}
+          >
+            <ArrowLeft size={18} />
+          </button>
+          <button
+            type="button"
+            aria-label="Siguientes"
+            disabled={!canScroll.forward}
+            onClick={() => scrollBy(1)}
+          >
+            <ArrowRight size={18} />
+          </button>
+        </div>
+      )}
     </section>
   )
 }

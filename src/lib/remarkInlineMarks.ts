@@ -3,14 +3,14 @@
  * Markdown keeps raw HTML disabled). The panel's visual editor writes the same syntax.
  * - `++texto++` → <u>texto</u> (underline). The opening `++` must be followed by a non-space
  *   and the closing one preceded by a non-space, so "C++" or "a ++ b" stay as they are.
- * - `{size:24}texto{/size}` → text at 24px, as a size relative to the article's 18px body text
+ * - `{size:24}texto{/size}` → text at 24px, as a size relative to the article's 16px body text
  *   (TEXT_BASE_SIZE), so it shrinks with the text on mobile.
  * - `{color:#d32f2f}texto{/color}` → coloured text (hex colours only).
  * The marked text may hold other formatting, e.g. `++**negrita subrayada**++`.
  */
 
 /** Font size (px) of the article's body text: the "normal" size in the editor. */
-export const TEXT_BASE_SIZE = 18
+export const TEXT_BASE_SIZE = 16
 
 interface MdNode {
   type: string

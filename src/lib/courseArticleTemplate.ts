@@ -1,5 +1,8 @@
 import type { Course } from '../panel/types'
 import { phoneForPlace, telHref } from './contactPhones'
+import type { ImagePosition } from './inlineImage'
+
+export type { ImagePosition } from './inlineImage'
 
 /**
  * Template of the course articles from the old trekform.com blog ("Curso oficial de carretillas
@@ -58,8 +61,45 @@ export type SectionBlock =
       width: 'full' | 'half'
       buttons: PromoButton[]
     }
+  | {
+      id: string
+      type: 'image'
+      imageUrl: string
+      /** Alternative text (accessibility and SEO). */
+      alt: string
+      /** Optional line under the image. */
+      caption: string
+      /** Width as a percentage of the text column. */
+      width: number
+      /**
+       * Left, centre or right (see imageSide: blocks saved with the old `wrap-*` values count as
+       * left / right).
+       */
+      position: ImagePosition
+      /** Markdown shown beside an image on the left or right (ignored when it is centred). */
+      text?: string
+    }
 
-export type PromoBlock = Exclude<SectionBlock, { type: 'text' }>
+export type ImageSide = 'left' | 'center' | 'right'
+
+/** Widest an image may be when it shares its row with text, so the text keeps some room. */
+export const MAX_WIDTH_WITH_TEXT = 75
+
+/** The side an image block sits on. */
+export function imageSide(block: { position: ImagePosition }): ImageSide {
+  if (block.position === 'left' || block.position === 'wrap-left') return 'left'
+  if (block.position === 'right' || block.position === 'wrap-right') return 'right'
+  return 'center'
+}
+
+/** The text beside an image block: only on the left or right, never when centred. */
+export function imageSideText(block: ImageBlock) {
+  return imageSide(block) === 'center' ? '' : (block.text ?? '').trim()
+}
+
+/** CTA buttons and banners: the blocks drawn by ArticlePromos. */
+export type PromoBlock = Extract<SectionBlock, { type: 'cta' | 'banner' }>
+export type ImageBlock = Extract<SectionBlock, { type: 'image' }>
 
 export interface ArticleSection {
   heading: string
@@ -130,6 +170,19 @@ export function newBannerBlock(): SectionBlock {
     theme: 'dark',
     width: 'full',
     buttons: [newPromoButton()],
+  }
+}
+
+export function newImageBlock(): SectionBlock {
+  return {
+    id: blockId(),
+    type: 'image',
+    imageUrl: '',
+    alt: '',
+    caption: '',
+    width: 60,
+    position: 'center',
+    text: '',
   }
 }
 
@@ -401,6 +454,7 @@ export function fillPromoMarkdown(text: string, data: CourseArticleData) {
 
 function promoText(block: SectionBlock) {
   if (block.type === 'text') return block.body
+  if (block.type === 'image') return `${block.alt} ${block.caption} ${imageSideText(block)}`
   const labels = block.buttons.map((button) => button.label).join(' ')
   return block.type === 'banner' ? `${block.badge} ${block.title} ${block.text} ${labels}` : labels
 }
@@ -451,24 +505,48 @@ export function buildArticleMarkdown(data: CourseArticleData, { withFacts = fals
     if (block.kind === 'markdown') parts.push(block.content)
     else if (block.kind === 'video')
       parts.push(...[block.heading && `## ${block.heading}`, block.text, block.url].filter(Boolean))
+    else if (block.kind === 'image') parts.push(imageMarkdown(block.image, data))
     else parts.push(...block.blocks.map((promo) => promoMarkdown(promo, data)).filter(Boolean))
   }
 
   return parts.join('\n\n')
 }
 
+/** An image block as plain Markdown, for the copy stored in blog_posts.content. */
+function imageMarkdown(block: ImageBlock, data: CourseArticleData) {
+  const url = block.imageUrl.trim()
+  if (!url) return ''
+  const image = `![${fillPlain(block.alt.trim(), data)}](${url})`
+  const caption = block.caption.trim()
+  const text = imageSideText(block)
+  return [image, caption ? `*${fillPlain(caption, data)}*` : '', text ? fill(text, data) : '']
+    .filter(Boolean)
+    .join('\n\n')
+}
+
 export type ArticleBlock =
-  /** `align` only when a text block asks for centre or right alignment. */
-  | { kind: 'markdown'; content: string; align?: TextAlign }
+  /**
+   * `align` only when a text block asks for centre or right alignment; `closing` marks the
+   * fixed "Inscríbete…" closing, set apart from the content above it.
+   */
+  | { kind: 'markdown'; content: string; align?: TextAlign; closing?: boolean }
   /** A section holding {video}: the player and the section's text, rendered side by side. */
   | { kind: 'video'; url: string; heading: string; text: string; align?: TextAlign }
   /** Promotional elements in a row of the page (half-width banners side by side share it). */
   | { kind: 'promos'; blocks: PromoBlock[] }
+  /** An image with its size and position (only blocks that have one). */
+  | { kind: 'image'; image: ImageBlock }
 
 function sectionHasContent(section: ArticleSection) {
   return (
     section.heading.trim() !== '' ||
-    section.blocks.some((block) => block.type !== 'text' || block.body.trim())
+    section.blocks.some((block) =>
+      block.type === 'text'
+        ? block.body.trim()
+        : block.type === 'image'
+          ? block.imageUrl.trim()
+          : true,
+    )
   )
 }
 
@@ -490,6 +568,13 @@ export function buildArticleBlocks(data: CourseArticleData): ArticleBlock[] {
     if (last?.kind === 'promos') last.blocks.push(promo)
     else blocks.push({ kind: 'promos', blocks: [promo] })
   }
+  const pushImage = (image: ImageBlock) => {
+    if (!image.imageUrl.trim()) return
+    flush()
+    blocks.push({ kind: 'image', image })
+  }
+  const pushNonText = (block: PromoBlock | ImageBlock) =>
+    block.type === 'image' ? pushImage(block) : pushPromo(block)
 
   // Both CTAs on one line: Markdown renders them side by side.
   const ctas = [`[[cta: ¡Inscríbete ahora! | ${registrationsUrl(data)}]]`]
@@ -506,7 +591,9 @@ export function buildArticleBlocks(data: CourseArticleData): ArticleBlock[] {
     if (!sectionHasContent(section) || isFixedClosingSection(section, data)) continue
     const hasVideo = section.body.includes('{video}')
     if (hasVideo && !videoUrl) continue
-    const promos = section.blocks.filter((block): block is PromoBlock => block.type !== 'text')
+    const promos = section.blocks.filter(
+      (block): block is PromoBlock | ImageBlock => block.type !== 'text',
+    )
 
     if (hasVideo && !videoShown) {
       videoShown = true
@@ -520,13 +607,13 @@ export function buildArticleBlocks(data: CourseArticleData): ArticleBlock[] {
         text: fill(section.body.replaceAll('{video}', '').trim(), data),
         align: firstText?.type === 'text' ? firstText.align : undefined,
       })
-      promos.forEach(pushPromo)
+      promos.forEach(pushNonText)
       continue
     }
 
     if (section.heading.trim()) markdown.push(`## ${fill(section.heading.trim(), data)}`)
     for (const block of section.blocks) {
-      if (block.type !== 'text') pushPromo(block)
+      if (block.type !== 'text') pushNonText(block)
       else if (!block.body.trim()) continue
       else if (block.align && block.align !== 'left') {
         // Centred or right-aligned text is a chunk of its own.
@@ -539,7 +626,7 @@ export function buildArticleBlocks(data: CourseArticleData): ArticleBlock[] {
       } else markdown.push(fill(block.body.trim(), data))
     }
   }
-  markdown.push(fixedClosingMarkdown(data))
   flush()
+  blocks.push({ kind: 'markdown', content: fixedClosingMarkdown(data), closing: true })
   return blocks
 }

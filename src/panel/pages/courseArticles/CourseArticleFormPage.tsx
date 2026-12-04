@@ -108,6 +108,26 @@ const FIELD_TAB: Record<string, TabId> = {
 }
 
 /** One part of the form, shown when its tab is active. The tab itself is the title. */
+/** ISO timestamp → "yyyy-mm-dd" in local time, for a date input. */
+function toDateInput(iso: string | null) {
+  if (!iso) return ''
+  const date = new Date(iso)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+/**
+ * A picked day → ISO timestamp on that day at the current time of day, so an article re-dated to
+ * today goes above everything published earlier today.
+ */
+function fromDateInput(value: string) {
+  if (!value) return null
+  const [year, month, day] = value.split('-').map(Number)
+  const date = new Date()
+  date.setFullYear(year, month - 1, day)
+  return date.toISOString()
+}
+
 function Section({
   tab,
   activeTab,
@@ -814,7 +834,7 @@ export function CourseArticleFormPage() {
             {/* Compact 4-column grid: Título / Slug + Categoría / Resumen + Imagen. The status is set
                 with the buttons at the top right. */}
             <div className="ca-publish">
-              <div className="ca-publish__wide">
+              <div className="ca-publish__three">
                 <FormField label="Título" htmlFor="ca-title" error={fieldError('ca-title')}>
                   <input
                     id="ca-title"
@@ -827,6 +847,23 @@ export function CourseArticleFormPage() {
                         titleTouched: true,
                       }))
                     }
+                  />
+                </FormField>
+              </div>
+              {/* The blog lists articles newest first by this date: moving it to today puts a
+                  reused article back at the top. */}
+              <div className="ca-publish__quarter">
+                <FormField label="Fecha de publicación" htmlFor="ca-published-at">
+                  <input
+                    id="ca-published-at"
+                    type="date"
+                    value={toDateInput(meta.publishedAt)}
+                    onChange={(event) => {
+                      const { value } = event.target
+                      // Same day as now: keep the stored time instead of moving it.
+                      if (value === toDateInput(meta.publishedAt)) return
+                      setMeta((prev) => ({ ...prev, publishedAt: fromDateInput(value) }))
+                    }}
                   />
                 </FormField>
               </div>
