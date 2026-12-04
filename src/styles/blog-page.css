@@ -508,6 +508,11 @@
   text-transform: none !important;
 }
 .blog-article--course .blog-article-body {
+  /* Text column ~990px wide, like the old trekform.com articles: more air at the sides than the
+     1200px title and image above it. */
+  max-width: calc(990px + 2 * max(24px, calc(4vw / var(--zoom))));
+  padding-right: max(24px, calc(4vw / var(--zoom)));
+  padding-left: max(24px, calc(4vw / var(--zoom)));
   /* Clear gap between the title and the key-facts cards (Horario, Formato…). */
   padding-top: 52px;
 }
@@ -1159,36 +1164,36 @@
 
 /* ---------------------------------------------------------------------------------------------
    Course articles: the two CTAs at the top ("Ver ficha del curso", "¡Inscríbete ahora!") in a
-   light section of their own, a short line on the left (ArticleCtaBar).
+   light section of their own, a short line on the left (ArticleCtaBar). Same light accent strip
+   as the social links at the end of the article (.blog-article-social).
    --------------------------------------------------------------------------------------------- */
 .article-cta-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px 32px;
+  gap: 18px 28px;
   margin: 8px 0 44px;
-  padding: 22px 26px 22px 30px;
-  border: 1px solid rgba(255, 182, 6, 0.4);
-  border-left: 4px solid var(--accent);
-  border-radius: 18px;
-  background: linear-gradient(120deg, #fff8e6 0%, #fffdf7 60%, #fff 100%);
-  box-shadow: 0 10px 28px rgba(46, 46, 46, 0.06);
+  padding: 26px 32px;
+  border: 1px solid rgba(255, 182, 6, 0.35);
+  border-radius: 24px;
+  background: linear-gradient(90deg, #fff4d6 0%, #fffaf0 100%);
+  color: #555;
 }
 .article-cta-bar__text {
   display: grid;
-  gap: 4px;
+  gap: 0;
   margin: 0;
 }
 .article-cta-bar__text strong {
   color: var(--navy);
   font-family: 'Inter Tight', sans-serif;
   font-size: 20px;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
 }
 .article-cta-bar__text span {
-  color: #666;
-  font-size: 15px;
-  line-height: 1.5;
+  color: #555;
+  font-size: 16px;
+  line-height: 1.6;
 }
 .article-cta-bar__buttons {
   flex: none;
@@ -1202,7 +1207,8 @@
   .article-cta-bar {
     flex-direction: column;
     align-items: stretch;
-    padding: 20px;
+    padding: 22px 18px;
+    border-radius: 18px;
     text-align: center;
   }
   .article-cta-bar__buttons {
