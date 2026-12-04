@@ -29,6 +29,13 @@
   .menu:active {
     transform: scale(0.94);
   }
+  /* No blue tap flash or focus ring when tapping it (keyboard focus still shows a ring). */
+  .menu {
+    -webkit-tap-highlight-color: transparent;
+  }
+  .menu:focus:not(:focus-visible) {
+    outline: none;
+  }
   .menu > span {
     position: absolute;
     left: 14px;
