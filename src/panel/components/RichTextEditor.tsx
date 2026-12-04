@@ -6,6 +6,7 @@ import Underline from '@tiptap/extension-underline'
 import {
   Bold,
   ChevronDown,
+  Heading3,
   ImagePlus,
   Link2,
   Italic,
@@ -82,7 +83,7 @@ const EnterAsLineBreak = Extension.create({
 })
 
 /** Sizes offered in the font size list, as in Word. */
-const FONT_SIZES = [10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 48, 56, 64, 72]
+const FONT_SIZES = [10, 12, 14, 16, 17, 18, 20, 22, 24, 28, 32, 36, 40, 48, 56, 64, 72]
 const MIN_SIZE = 8
 const MAX_SIZE = 96
 
@@ -615,6 +616,7 @@ export function RichTextEditor({
   align = 'left',
   height = 220,
   images = false,
+  headings = false,
   tools,
   toolbarStart,
   toolbarEnd,
@@ -631,6 +633,8 @@ export function RichTextEditor({
   height?: number
   /** Offer the "insert image" button (images inside the text, as in Word). */
   images?: boolean
+  /** Offer the "Subtítulo" button: turns the line into an H3 heading inside the text. */
+  headings?: boolean
   /** Extra controls shown after the format buttons (e.g. the alignment picker). */
   tools?: ReactNode
   /** Shown at the start / the far end of the toolbar row (e.g. the block's name and actions). */
@@ -686,6 +690,7 @@ export function RichTextEditor({
   const active = useEditorState({
     editor,
     selector: ({ editor: current }) => ({
+      heading: current?.isActive('heading', { level: 3 }) ?? false,
       bold: current?.isActive('bold') ?? false,
       italic: current?.isActive('italic') ?? false,
       underline: current?.isActive('underline') ?? false,
@@ -765,6 +770,40 @@ export function RichTextEditor({
   const removeLink = () =>
     editor?.chain().focus(null, NO_SCROLL).extendMarkRange('link').unsetLink().run()
 
+  // Enter makes a line break, so several lines share one paragraph: the subtitle takes only the
+  // line at the cursor, split off from the lines around it into a heading of its own.
+  const toggleSubtitle = () => {
+    if (!editor) return
+    if (editor.isActive('heading', { level: 3 })) {
+      editor.chain().focus(null, NO_SCROLL).setParagraph().run()
+      return
+    }
+    const { state } = editor
+    const { $from } = state.selection
+    if ($from.parent.type.name !== 'paragraph') {
+      editor.chain().focus(null, NO_SCROLL).toggleHeading({ level: 3 }).run()
+      return
+    }
+    let before: number | null = null
+    let after: number | null = null
+    $from.parent.forEach((child, offset) => {
+      if (child.type.name !== 'hardBreak') return
+      if (offset < $from.parentOffset) before = offset
+      else if (after === null) after = offset
+    })
+    const start = $from.start()
+    const tr = state.tr
+    // Later break first, so the earlier positions stay valid.
+    for (const offset of [after, before]) {
+      if (offset === null) continue
+      tr.delete(start + offset, start + offset + 1).split(start + offset)
+    }
+    const at = tr.mapping.map($from.pos)
+    tr.setBlockType(at, at, state.schema.nodes.heading, { level: 3 })
+    editor.view.dispatch(tr)
+    editor.commands.focus(null, NO_SCROLL)
+  }
+
   const insertImage = (src: string) =>
     editor
       ?.chain()
@@ -780,6 +819,21 @@ export function RichTextEditor({
             {toolbarStart}
             <span className="ca-text-tools__divider" aria-hidden="true" />
           </>
+        )}
+        {headings && (
+          <div className="ca-format" role="toolbar" aria-label="Estructura del texto">
+            <button
+              type="button"
+              aria-label="Subtítulo (H3)"
+              aria-pressed={active?.heading ?? false}
+              title="Subtítulo (H3): convierte la línea en un subtítulo dentro de la sección"
+              className={active?.heading ? 'is-active' : ''}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={toggleSubtitle}
+            >
+              <Heading3 size={15} strokeWidth={2.4} />
+            </button>
+          </div>
         )}
         <div className="ca-format" role="toolbar" aria-label="Formato del texto">
           {buttons.slice(0, 3).map(({ key, label: buttonLabel, Icon, run }) => (

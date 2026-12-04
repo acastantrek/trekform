@@ -1092,12 +1092,23 @@ html:has(.course-article-editor) {
   outline: none;
   overflow-wrap: anywhere;
 }
-/* Same text size and line height as the course articles on the web (16px, 1.8), so the font
+/* Same text size and line height as the course articles on the web (17px, 1.5), so the font
    sizes chosen read true and lines break where they will; tighter paragraph spacing. */
 .panel-app .ca-rich__content.blog-article-content > :is(p, ul, ol) {
   margin: 0 0 12px;
-  font-size: 16px;
-  line-height: 1.8;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.panel-app .ca-rich__content.blog-article-content > h3 {
+  margin: 18px 0 8px;
+  color: var(--navy);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-transform: none !important;
+}
+.panel-app .ca-rich__content.blog-article-content > h3:first-child {
+  margin-top: 0;
 }
 .panel-app .ca-rich__content.blog-article-content > :last-child {
   margin-bottom: 0;
@@ -1588,6 +1599,29 @@ html:has(.course-article-editor) {
 .panel-app .ca-image-form__split > .ca-rich {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* The text box beside the image is as tall as the image: no scroll while the text fits next to
+   it, and it only scrolls once the text is longer than the image. `contain: size` keeps the text
+   from making the row taller, so the image alone sets the height. */
+.panel-app .ca-image-form__split {
+  align-items: stretch;
+}
+.panel-app .ca-image-form__split > img {
+  align-self: flex-start;
+}
+.panel-app .ca-image-form__split .ca-rich__frame {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 120px;
+  contain: size;
+}
+.panel-app .ca-image-form__split .ca-rich__content {
+  flex: 1;
+  height: auto !important;
+  resize: none;
 }
 .panel-app .ca-image-form__hint {
   margin: 10px 0 0;
@@ -1655,4 +1689,49 @@ html:has(.course-article-editor) {
   .panel-app .ca-banner-form__titles {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* SEO tab: a preview of the article as a Google result (title, URL, description). */
+.panel-app .ca-serp {
+  display: grid;
+  gap: 4px;
+  max-width: 640px;
+  padding: 16px 20px;
+  border: 1px solid var(--panel-border, #e5e7eb);
+  border-radius: 12px;
+  background: #fff;
+  font-family: Arial, sans-serif;
+}
+.panel-app .ca-serp__label {
+  margin-bottom: 6px;
+  color: var(--panel-text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.panel-app .ca-serp__url {
+  overflow: hidden;
+  color: #202124;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel-app .ca-serp__title {
+  overflow: hidden;
+  color: #1a0dab;
+  font-size: 20px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel-app .ca-serp__text {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #4d5156;
+  font-size: 14px;
+  line-height: 1.58;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }

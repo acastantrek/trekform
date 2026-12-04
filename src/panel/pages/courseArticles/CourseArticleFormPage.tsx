@@ -38,6 +38,7 @@ import { listCourses } from '../../services/courses'
 import type { BlogCategory, Course, RecordStatus } from '../../types'
 import {
   articleBodyText,
+  articleH1,
   buildArticleMarkdown,
   defaultExcerpt,
   defaultFacts,
@@ -81,7 +82,7 @@ const emptyMeta: MetaState = {
   excerptTouched: false,
 }
 
-type TabId = 'curso' | 'datos' | 'secciones' | 'publicacion'
+type TabId = 'curso' | 'datos' | 'secciones' | 'publicacion' | 'seo'
 
 type SaveAction = 'save' | 'publish' | 'unpublish'
 
@@ -97,6 +98,7 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'datos', label: 'Datos clave' },
   { id: 'secciones', label: 'Secciones' },
   { id: 'publicacion', label: 'Publicación' },
+  { id: 'seo', label: 'SEO' },
 ]
 
 /** The tab that holds each required field, to open it when saving finds the field empty. */
@@ -104,7 +106,7 @@ const FIELD_TAB: Record<string, TabId> = {
   'ca-course': 'curso',
   'ca-province': 'curso',
   'ca-title': 'publicacion',
-  'ca-slug': 'publicacion',
+  'ca-slug': 'seo',
 }
 
 /** One part of the form, shown when its tab is active. The tab itself is the title. */
@@ -806,7 +808,10 @@ export function CourseArticleFormPage() {
                     </button>
                   </div>
                 </div>
-                <FormField label="Subtítulo (opcional)" htmlFor={`ca-sec-heading-${shownSection}`}>
+                <FormField
+                  label="Título de la sección (H2)"
+                  htmlFor={`ca-sec-heading-${shownSection}`}
+                >
                   <input
                     id={`ca-sec-heading-${shownSection}`}
                     value={currentSection.heading}
@@ -828,6 +833,85 @@ export function CourseArticleFormPage() {
                 <strong>Cargar plantilla</strong> para partir de los textos de ejemplo.
               </p>
             )}
+          </Section>
+
+          <Section tab="seo" activeTab={activeTab}>
+            {/* How the article shows up in Google and the fields that shape it. */}
+            <div className="ca-publish">
+              <div className="ca-publish__wide">
+                <div className="ca-serp" aria-label="Vista previa en Google">
+                  <span className="ca-serp__label">Así se verá en Google</span>
+                  <span className="ca-serp__url">trekform.com › blog › {slug || '…'}</span>
+                  <span className="ca-serp__title">{title || 'Título del artículo'}</span>
+                  <span className="ca-serp__text">{excerpt || 'Resumen del artículo…'}</span>
+                </div>
+              </div>
+              <div className="ca-publish__wide">
+                <FormField
+                  label="H1 (título principal de la página)"
+                  htmlFor="ca-h1"
+                  hint="El título grande que se ve arriba del artículo. Si lo dejas vacío, se usa el título del artículo."
+                >
+                  <input
+                    id="ca-h1"
+                    value={data.h1}
+                    placeholder={title}
+                    onChange={(event) => setData((prev) => ({ ...prev, h1: event.target.value }))}
+                  />
+                </FormField>
+              </div>
+              <div className="ca-publish__wide">
+                <FormField
+                  label="Slug"
+                  htmlFor="ca-slug"
+                  hint={`/blog/${slug || '…'}`}
+                  error={fieldError('ca-slug')}
+                >
+                  <input
+                    id="ca-slug"
+                    aria-invalid={Boolean(fieldError('ca-slug'))}
+                    value={slug}
+                    onChange={(event) =>
+                      setMeta((prev) => ({ ...prev, slug: event.target.value, slugTouched: true }))
+                    }
+                  />
+                </FormField>
+              </div>
+              <div className="ca-publish__wide">
+                <FormField
+                  label="Resumen (meta descripción)"
+                  htmlFor="ca-excerpt"
+                  hint={`${excerpt.trim().length} caracteres · ideal entre 120 y 160`}
+                >
+                  <textarea
+                    id="ca-excerpt"
+                    rows={3}
+                    value={excerpt}
+                    onChange={(event) =>
+                      setMeta((prev) => ({
+                        ...prev,
+                        excerpt: event.target.value,
+                        excerptTouched: true,
+                      }))
+                    }
+                  />
+                </FormField>
+              </div>
+              <div className="ca-publish__wide">
+                <FormField label="Palabras clave" htmlFor="ca-keywords">
+                  <ArticleKeywords
+                    id="ca-keywords"
+                    auto={keywordsAuto}
+                    manual={data.keywords}
+                    hidden={data.hiddenKeywords}
+                    onChange={({ manual, hidden }) =>
+                      setData((prev) => ({ ...prev, keywords: manual, hiddenKeywords: hidden }))
+                    }
+                    texts={{ title, excerpt, body: articleBodyText(data) }}
+                  />
+                </FormField>
+              </div>
+            </div>
           </Section>
 
           <Section tab="publicacion" activeTab={activeTab}>
@@ -868,23 +952,6 @@ export function CourseArticleFormPage() {
                 </FormField>
               </div>
               <div className="ca-publish__half">
-                <FormField
-                  label="Slug"
-                  htmlFor="ca-slug"
-                  hint={`/blog/${slug || '…'}`}
-                  error={fieldError('ca-slug')}
-                >
-                  <input
-                    id="ca-slug"
-                    aria-invalid={Boolean(fieldError('ca-slug'))}
-                    value={slug}
-                    onChange={(event) =>
-                      setMeta((prev) => ({ ...prev, slug: event.target.value, slugTouched: true }))
-                    }
-                  />
-                </FormField>
-              </div>
-              <div className="ca-publish__half">
                 <FormField label="Categoría del blog" htmlFor="ca-category">
                   <select
                     id="ca-category"
@@ -903,42 +970,12 @@ export function CourseArticleFormPage() {
                 </FormField>
               </div>
               <div className="ca-publish__half">
-                <FormField label="Resumen" htmlFor="ca-excerpt">
-                  <textarea
-                    id="ca-excerpt"
-                    rows={2}
-                    value={excerpt}
-                    onChange={(event) =>
-                      setMeta((prev) => ({
-                        ...prev,
-                        excerpt: event.target.value,
-                        excerptTouched: true,
-                      }))
-                    }
-                  />
-                </FormField>
-              </div>
-              <div className="ca-publish__half">
                 <FormField label="Imagen destacada" htmlFor="ca-image">
                   <ImageDropzone
                     id="ca-image"
                     folder="blog"
                     value={meta.imageUrl}
                     onChange={(url) => setMeta((prev) => ({ ...prev, imageUrl: url }))}
-                  />
-                </FormField>
-              </div>
-              <div className="ca-publish__wide">
-                <FormField label="Palabras clave" htmlFor="ca-keywords">
-                  <ArticleKeywords
-                    id="ca-keywords"
-                    auto={keywordsAuto}
-                    manual={data.keywords}
-                    hidden={data.hiddenKeywords}
-                    onChange={({ manual, hidden }) =>
-                      setData((prev) => ({ ...prev, keywords: manual, hiddenKeywords: hidden }))
-                    }
-                    texts={{ title, excerpt, body: articleBodyText(data) }}
                   />
                 </FormField>
               </div>
@@ -967,7 +1004,7 @@ export function CourseArticleFormPage() {
           </div>
           <article className="blog-article blog-article--course course-article-preview__page">
             <CourseArticleHero
-              title={title}
+              title={articleH1(data, title)}
               image={meta.imageUrl || null}
               publishedAt={meta.publishedAt ?? new Date().toISOString()}
             />

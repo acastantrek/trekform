@@ -100,6 +100,18 @@ export function imageSideText(block: ImageBlock) {
 /** CTA buttons and banners: the blocks drawn by ArticlePromos. */
 export type PromoBlock = Extract<SectionBlock, { type: 'cta' | 'banner' }>
 export type ImageBlock = Extract<SectionBlock, { type: 'image' }>
+export type CtaBlock = Extract<SectionBlock, { type: 'cta' }>
+
+/** The CTAs at the top of every article: the course page (when there is one) and registrations. */
+function topCtaBlock(data: CourseArticleData): CtaBlock {
+  const buttons: PromoButton[] = [
+    { label: '¡Inscríbete ahora!', link: 'inscripciones', url: '', style: 'primary' },
+  ]
+  if (data.courseSlug) {
+    buttons.unshift({ label: 'Ver ficha del curso', link: 'curso', url: '', style: 'outline' })
+  }
+  return { id: 'top-ctas', type: 'cta', buttons, size: 'md', align: 'right' }
+}
 
 export interface ArticleSection {
   heading: string
@@ -128,6 +140,13 @@ export interface CourseArticleData {
   hiddenKeywords: string[]
   /** Final keyword list, written on save; the public page puts it in <meta name="keywords">. */
   seoKeywords: string[]
+  /** The page's H1 (SEO tab). Empty: the article's title is used. */
+  h1: string
+}
+
+/** The H1 shown at the top of the article: the one set in the SEO tab, or else the title. */
+export function articleH1(data: CourseArticleData | null | undefined, title: string) {
+  return data?.h1?.trim() || title
 }
 
 export const PLACEHOLDER_HELP =
@@ -323,6 +342,7 @@ export function emptyArticleData(): CourseArticleData {
     keywords: [],
     hiddenKeywords: [],
     seoKeywords: [],
+    h1: '',
   }
 }
 
@@ -339,6 +359,7 @@ export function parseArticleData(raw: unknown): CourseArticleData {
     keywords: Array.isArray(data.keywords) ? data.keywords : base.keywords,
     hiddenKeywords: Array.isArray(data.hiddenKeywords) ? data.hiddenKeywords : base.hiddenKeywords,
     seoKeywords: Array.isArray(data.seoKeywords) ? data.seoKeywords : base.seoKeywords,
+    h1: typeof data.h1 === 'string' ? data.h1 : base.h1,
   }
 }
 
@@ -506,6 +527,7 @@ export function buildArticleMarkdown(data: CourseArticleData, { withFacts = fals
     else if (block.kind === 'video')
       parts.push(...[block.heading && `## ${block.heading}`, block.text, block.url].filter(Boolean))
     else if (block.kind === 'image') parts.push(imageMarkdown(block.image, data))
+    else if (block.kind === 'ctaBar') parts.push(promoMarkdown(block.block, data))
     else parts.push(...block.blocks.map((promo) => promoMarkdown(promo, data)).filter(Boolean))
   }
 
@@ -534,6 +556,8 @@ export type ArticleBlock =
   | { kind: 'video'; url: string; heading: string; text: string; align?: TextAlign }
   /** Promotional elements in a row of the page (half-width banners side by side share it). */
   | { kind: 'promos'; blocks: PromoBlock[] }
+  /** The two CTAs at the top of every article ("Ver ficha del curso", "¡Inscríbete ahora!"). */
+  | { kind: 'ctaBar'; block: CtaBlock }
   /** An image with its size and position (only blocks that have one). */
   | { kind: 'image'; image: ImageBlock }
 
@@ -576,14 +600,8 @@ export function buildArticleBlocks(data: CourseArticleData): ArticleBlock[] {
   const pushNonText = (block: PromoBlock | ImageBlock) =>
     block.type === 'image' ? pushImage(block) : pushPromo(block)
 
-  // Both CTAs on one line: Markdown renders them side by side.
-  const ctas = [`[[cta: ¡Inscríbete ahora! | ${registrationsUrl(data)}]]`]
-  if (data.courseSlug) {
-    ctas.unshift(
-      `[[cta: Curso de ${data.topic} en ${data.city} | /cursos-trekform/${data.courseSlug}]]`,
-    )
-  }
-  markdown.push(ctas.join(' '))
+  // The two top CTAs (course page, registrations), in a section of their own.
+  blocks.push({ kind: 'ctaBar', block: topCtaBlock(data) })
 
   const videoUrl = data.videoUrl.trim()
   let videoShown = false

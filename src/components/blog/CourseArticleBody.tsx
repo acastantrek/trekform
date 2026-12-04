@@ -1,7 +1,7 @@
 import { buildArticleBlocks, type CourseArticleData } from '../../lib/courseArticleTemplate'
 import { Markdown } from '../common/Markdown'
 import { ArticleImage } from './ArticleImage'
-import { ArticlePromos } from './ArticlePromos'
+import { ArticleCtaBar, ArticlePromos } from './ArticlePromos'
 import { CourseArticleFacts } from './CourseArticleFacts'
 
 /**
@@ -32,6 +32,9 @@ export function CourseArticleBody({ data }: { data: CourseArticleData }) {
         }
         if (block.kind === 'image') {
           return <ArticleImage key={index} block={block.image} data={data} />
+        }
+        if (block.kind === 'ctaBar') {
+          return <ArticleCtaBar key={index} block={block.block} data={data} />
         }
         if (block.kind === 'promos') {
           return <ArticlePromos key={index} blocks={block.blocks} data={data} />

@@ -7,6 +7,7 @@ import { ArticleClosing } from '../components/blog/ArticleClosing'
 import { RelatedPosts } from '../components/blog/RelatedPosts'
 import { CourseArticleBody } from '../components/blog/CourseArticleBody'
 import { CourseArticleHero } from '../components/blog/CourseArticleHero'
+import { articleH1 } from '../lib/courseArticleTemplate'
 import { getBlogPost, getBlogPosts, type BlogPost } from '../services/blog'
 import { TrekformLoader } from '../components/common/TrekformLoader'
 
@@ -245,7 +246,11 @@ export function BlogPostPage() {
   return (
     <article className={`blog-article${post.isCourseArticle ? ' blog-article--course' : ''}`}>
       {post.isCourseArticle ? (
-        <CourseArticleHero title={post.title} image={post.image} publishedAt={post.publishedAt} />
+        <CourseArticleHero
+          title={articleH1(post.courseArticle, post.title)}
+          image={post.image}
+          publishedAt={post.publishedAt}
+        />
       ) : (
         <>
           <header>

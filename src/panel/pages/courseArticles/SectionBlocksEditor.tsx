@@ -262,6 +262,7 @@ function TextFields({
       id={id}
       label="Texto"
       images
+      headings
       value={block.body}
       align={block.align ?? 'left'}
       onChange={(body) => onChange({ ...block, body })}
@@ -424,7 +425,7 @@ function BannerFields({
       </div>
       <ButtonsFields
         id={id}
-        max={2}
+        max={4}
         buttons={block.buttons}
         onChange={(buttons) => set('buttons', buttons)}
       />

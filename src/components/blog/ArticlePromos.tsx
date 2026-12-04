@@ -6,6 +6,7 @@ import {
   fillPromoText,
   promoHref,
   type CourseArticleData,
+  type CtaBlock,
   type PromoBlock,
   type PromoButton,
 } from '../../lib/courseArticleTemplate'
@@ -32,6 +33,27 @@ export function ArticlePromos({ blocks, data }: { blocks: PromoBlock[]; data: Co
         ),
       )}
     </div>
+  )
+}
+
+/**
+ * The two CTAs at the top of a course article ("Ver ficha del curso", "¡Inscríbete ahora!") in a
+ * light section of their own, with a short line beside them.
+ */
+export function ArticleCtaBar({ block, data }: { block: CtaBlock; data: CourseArticleData }) {
+  return (
+    <section className="article-cta-bar" aria-label="Inscripción al curso">
+      <p className="article-cta-bar__text">
+        <strong>¿Te interesa este curso?</strong>
+        <span>Consulta el programa o reserva tu plaza en un par de minutos.</span>
+      </p>
+      <PromoButtons
+        buttons={block.buttons}
+        data={data}
+        className="article-promo-cta article-cta-bar__buttons"
+        size={block.size}
+      />
+    </section>
   )
 }
 
