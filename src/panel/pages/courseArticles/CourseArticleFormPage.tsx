@@ -5,9 +5,11 @@ import {
   ArrowUp,
   Check,
   ChevronDown,
+  CircleCheck,
   ExternalLink,
   Eye,
   FileText,
+  PencilLine,
   Plus,
   RotateCcw,
   Save,
@@ -97,8 +99,8 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'curso', label: 'Curso y provincia' },
   { id: 'datos', label: 'Datos clave' },
   { id: 'secciones', label: 'Secciones' },
-  { id: 'publicacion', label: 'Publicación' },
   { id: 'seo', label: 'SEO' },
+  { id: 'publicacion', label: 'Publicación' },
 ]
 
 /** The tab that holds each required field, to open it when saving finds the field empty. */
@@ -564,49 +566,6 @@ export function CourseArticleFormPage() {
                   ? 'Guardar cambios'
                   : 'Guardar borrador'}
             </button>
-            {isPublished ? (
-              // Live: the button shows the status and opens a small menu.
-              <div className="ca-status-menu" ref={statusMenuRef}>
-                <button
-                  type="button"
-                  className="btn ca-published-btn"
-                  aria-haspopup="menu"
-                  aria-expanded={statusMenuOpen}
-                  disabled={saving !== null}
-                  onClick={() => setStatusMenuOpen((open) => !open)}
-                >
-                  <Check size={16} />
-                  {saving === 'unpublish' ? 'Pasando a borrador…' : 'Publicado'}
-                  <ChevronDown size={14} className="ca-published-btn__chevron" />
-                </button>
-                {statusMenuOpen && (
-                  <div className="ca-status-menu__list" role="menu">
-                    <a
-                      role="menuitem"
-                      href={`/blog/${slug}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() => setStatusMenuOpen(false)}
-                    >
-                      <ExternalLink size={15} /> Ver en la web
-                    </a>
-                    <button role="menuitem" type="button" onClick={unpublish}>
-                      <FileText size={15} /> Pasar a borrador
-                    </button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="btn ca-publish-btn"
-                disabled={saving !== null}
-                onClick={() => void save('publish')}
-              >
-                <Send size={16} />
-                {saving === 'publish' ? 'Publicando…' : 'Publicar'}
-              </button>
-            )}
           </div>
         </div>
         <form
@@ -978,6 +937,62 @@ export function CourseArticleFormPage() {
                     onChange={(url) => setMeta((prev) => ({ ...prev, imageUrl: url }))}
                   />
                 </FormField>
+              </div>
+              {/* Publish (or, once live, its status menu) closes this tab: the last step. */}
+              <div className="ca-publish__wide ca-publish__status">
+                <p className={`ca-status-note ca-status-note--${isPublished ? 'live' : 'draft'}`}>
+                  {isPublished ? (
+                    <CircleCheck size={20} aria-hidden="true" />
+                  ) : (
+                    <PencilLine size={20} aria-hidden="true" />
+                  )}
+                  {isPublished
+                    ? 'El artículo está publicado en el blog.'
+                    : 'Cuando esté listo, publícalo para que aparezca en el blog.'}
+                </p>
+                {isPublished ? (
+                  // Live: the button shows the status and opens a small menu.
+                  <div className="ca-status-menu" ref={statusMenuRef}>
+                    <button
+                      type="button"
+                      className="btn ca-published-btn"
+                      aria-haspopup="menu"
+                      aria-expanded={statusMenuOpen}
+                      disabled={saving !== null}
+                      onClick={() => setStatusMenuOpen((open) => !open)}
+                    >
+                      <Check size={16} />
+                      {saving === 'unpublish' ? 'Pasando a borrador…' : 'Publicado'}
+                      <ChevronDown size={14} className="ca-published-btn__chevron" />
+                    </button>
+                    {statusMenuOpen && (
+                      <div className="ca-status-menu__list" role="menu">
+                        <a
+                          role="menuitem"
+                          href={`/blog/${slug}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={() => setStatusMenuOpen(false)}
+                        >
+                          <ExternalLink size={15} /> Ver en la web
+                        </a>
+                        <button role="menuitem" type="button" onClick={unpublish}>
+                          <FileText size={15} /> Pasar a borrador
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn ca-publish-btn"
+                    disabled={saving !== null}
+                    onClick={() => void save('publish')}
+                  >
+                    <Send size={16} />
+                    {saving === 'publish' ? 'Publicando…' : 'Publicar'}
+                  </button>
+                )}
               </div>
             </div>
           </Section>

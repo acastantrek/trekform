@@ -1735,3 +1735,39 @@ html:has(.course-article-editor) {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+
+/* Publicación tab: the publish button (or the published status menu) at the end. */
+.panel-app .ca-publish__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-top: 4px;
+  padding-top: 18px;
+  border-top: 1px solid var(--panel-border, #e5e7eb);
+}
+.panel-app .ca-status-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.panel-app .ca-status-note svg {
+  flex: none;
+}
+.panel-app .ca-status-note--live {
+  border-color: rgba(22, 163, 74, 0.3);
+  background: #f0fdf4;
+  color: #15803d;
+}
+.panel-app .ca-status-note--draft {
+  border-color: rgba(255, 182, 6, 0.45);
+  background: #fff8e6;
+  color: #8a5a00;
+}
